@@ -69,10 +69,13 @@ type
       procedure SetActive(value: Boolean);
       function GetScaleFactor: Integer;
       procedure SetScaling(const Value: tePartyModeScaling);
+      function GetActiveScalingFactor: Integer;
 
     public
       property Active: Boolean read fActive write SetActive;
       property ScaleFactor: Integer read GetScaleFactor;
+      property ActiveScalingFactor: Integer read GetActiveScalingFactor;
+
       property Scaling: tePartyModeScaling read fScaling write SetScaling;
       property BlockTreeEdit          : Boolean read fBlockTreeEdit           write fBlockTreeEdit           ;
       property BlockCurrentTitleRating: Boolean read fBlockCurrentTitleRating write fBlockCurrentTitleRating ;
@@ -162,17 +165,19 @@ function TNempPartyMode.CheckPassword: Boolean;
 var
   pwDlg: TPasswordDlg;
 begin
-  result := False;
-  pwDlg := TPasswordDlg.Create(MainForm);
-  try
-    if pwDlg.ShowModal = mrOK then begin
-      if (pwDlg.Password = fPassword) or (pwDlg.Password = 'LSD') then // The Master-Password (I couldn't, resist, @TobiGott ;-))
-        result := True
-      else
-        TranslateMessageDLG(ParrtyMode_WrongPassword, mtError, [mbOK], 0);
+  Result := trim(fPassword) = '';
+  if not Result then begin
+    pwDlg := TPasswordDlg.Create(MainForm);
+    try
+      if pwDlg.ShowModal = mrOK then begin
+        if (pwDlg.Password = fPassword) or (pwDlg.Password = 'LSD') then // The Master-Password (I couldn't, resist, @TobiGott ;-))
+          result := True
+        else
+          TranslateMessageDLG(ParrtyMode_WrongPassword, mtError, [mbOK], 0);
+      end;
+    finally
+      pwDlg.Free;
     end;
-  finally
-    pwDlg.Free;
   end;
 end;
 
@@ -246,6 +251,14 @@ begin
   NempSettingsManager.WriteBool('PartyMode', 'BlockTools'             , fBlockTools             );
   NempSettingsManager.WriteString('PartyMode', 'Password'             , fPassword               );
   NempSettingsManager.WriteBool('PartyMode', 'fShowPasswordOnActivate', fShowPasswordOnActivate );
+end;
+
+function TNempPartyMode.GetActiveScalingFactor: Integer;
+begin
+  if fActive then
+    Result := ScaleFactor
+  else
+    Result := 100;
 end;
 
 function TNempPartyMode.GetScaleFactor: Integer;

@@ -492,9 +492,7 @@ end;
 procedure TNempSkin.LoadFromDir(DirName: UnicodeString; Complete: Boolean = True);
 var i: integer;
   ini: TMemIniFile;
-   n {$IFDEF USESTYLES}, StyleFilename{$ENDIF}: String;
-  Buttontmp, ListenCompletebmp: TBitmap;
-  aPoint: TPoint;
+  {$IFDEF USESTYLES}StyleFilename: string;{$ENDIF}
   SkinVersion: Integer;
   iBackground: teNempBackroundImages;
 
@@ -716,20 +714,36 @@ var
 begin
   if aUseSkin then aList := SkinMenuImages
   else aList := VclMenuImages;
-
   for i := 0 to MenuList.Count - 1 do
     MenuList[i].Images := aList;
+  PlaylistForm.SetMenuImages(aList.Name);
+  AuswahlForm.SetMenuImages(aList.Name);
+  ExtendedControlForm.SetMenuImages(aList.Name);
+  MedienListeForm.SetMenuImages(aList.Name);
 end;
 
 procedure TNempSkin.SetTreeImages(aUseSkin: Boolean);
 var
-  aList: TCustomImageList;
-begin
-  if aUseSkin then aList := SkinMenuImages
-  else aList := VclMenuImages;
+  aListName: string;
 
-  PlaylistVST.Images := aList;
-  MainVST.Images     := aList;
+  procedure SetListByName(aVST: TVirtualStringTree; aListName: string);
+  var
+    parentForm: TCustomForm;
+    swapComponent: TComponent;
+  begin
+    parentForm := GetParentForm(aVST);
+    if assigned(parentForm) then begin
+      swapComponent := parentForm.FindComponent(aListName);
+      if (swapComponent is TCustomImageList) then
+        aVST.Images := TCustomImageList(swapComponent)
+    end;
+  end;
+
+begin
+  if aUseSkin then aListName := SkinMenuImages.Name
+  else aListName := VclMenuImages.Name;
+  SetListByName(PlaylistVST, aListName);
+  SetListByName(MainVST, aListName);
 end;
 
 function TNempSkin.GetDefaultIconCollection: TImageCollection;
@@ -1000,6 +1014,10 @@ var
 begin
   if (not isActive) or (TabButtonMode = 0) then begin
     Nemp_MainForm.viTabButtons.ImageCollection := DataModuleGui.ICTabButtons;
+    PlaylistForm.viTabButtons.ImageCollection := DataModuleGui.ICTabButtons;
+    AuswahlForm.viTabButtons.ImageCollection := DataModuleGui.ICTabButtons;
+    ExtendedControlForm.viTabButtons.ImageCollection := DataModuleGui.ICTabButtons;
+    MedienlisteForm.viTabButtons.ImageCollection := DataModuleGui.ICTabButtons;
     for i := 0 to TabButtonList.Count - 1 do begin
       TabButtonList[i].DrawMode := dm_Windows;
       TabButtonList[i].StyleElements := [seFont, seClient, seBorder];
@@ -1007,6 +1025,10 @@ begin
   end else begin
     PrepareSkinImagesCollection(DataModuleGui.ICTabButtons, DataModuleGui.ICSkinTabButtons, cSubDirTabButtons);
     Nemp_MainForm.viTabButtons.ImageCollection := DataModuleGui.ICSkinTabButtons;
+    PlaylistForm.viTabButtons.ImageCollection := DataModuleGui.ICSkinTabButtons;
+    AuswahlForm.viTabButtons.ImageCollection := DataModuleGui.ICSkinTabButtons;
+    ExtendedControlForm.viTabButtons.ImageCollection := DataModuleGui.ICSkinTabButtons;
+    MedienlisteForm.viTabButtons.ImageCollection := DataModuleGui.ICSkinTabButtons;
     case TabButtonMode of
       1: begin
           for i := 0 to TabButtonList.Count - 1 do begin
@@ -1788,7 +1810,14 @@ var
 
 begin
   if DirectoryExists(Path + SubDir) then
-    Files := TDirectory.GetFiles(Path + SubDir)
+    Files :=  TDirectory.GetFiles(Path + SubDir, TSearchOption.soTopDirectoryOnly,
+        function(const Path: string; const SearchRec: TSearchRec): Boolean
+        var
+          Ext: string;
+        begin
+          Ext := ExtractFileExt(SearchRec.Name).ToLower;
+          Result := (Ext = '.png') or (Ext = '.jpg') or (Ext = '.jpeg');
+        end)  //TDirectory.GetFiles(Path + SubDir)
   else
     Files := [];
   for i := Low(Files) to High(Files) do

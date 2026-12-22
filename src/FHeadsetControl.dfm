@@ -3,7 +3,7 @@ object FormHeadsetControl: TFormHeadsetControl
   Top = 0
   Caption = 'Nemp: Headset control'
   ClientHeight = 150
-  ClientWidth = 418
+  ClientWidth = 450
   Color = clBtnFace
   Constraints.MaxHeight = 192
   Constraints.MinHeight = 188
@@ -23,11 +23,10 @@ object FormHeadsetControl: TFormHeadsetControl
   object pnlBars: TPanel
     Left = 0
     Top = 118
-    Width = 418
+    Width = 450
     Height = 32
     Align = alBottom
     TabOrder = 0
-    ExplicitTop = 121
     object HeadsetTimeLbl: TLabel
       AlignWithMargins = True
       Left = 9
@@ -48,7 +47,7 @@ object FormHeadsetControl: TFormHeadsetControl
     end
     object viVolume: TVirtualImage
       AlignWithMargins = True
-      Left = 296
+      Left = 328
       Top = 7
       Width = 16
       Height = 18
@@ -63,13 +62,14 @@ object FormHeadsetControl: TFormHeadsetControl
       ImageIndex = 66
       ImageName = 'BtnVolumeHigh'
       OnClick = BtnMuteClick
+      ExplicitLeft = 296
       ExplicitTop = 6
     end
     object rbHeadsetTrack: TProgressRangeBar
       AlignWithMargins = True
       Left = 43
       Top = 7
-      Width = 253
+      Width = 285
       Height = 18
       Margins.Left = 0
       Margins.Top = 6
@@ -162,7 +162,7 @@ object FormHeadsetControl: TFormHeadsetControl
     end
     object rbVolume: TProgressRangeBar
       AlignWithMargins = True
-      Left = 316
+      Left = 348
       Top = 7
       Width = 89
       Height = 18
@@ -258,7 +258,7 @@ object FormHeadsetControl: TFormHeadsetControl
     AlignWithMargins = True
     Left = 0
     Top = 0
-    Width = 418
+    Width = 450
     Height = 118
     Margins.Left = 0
     Margins.Top = 0
@@ -266,7 +266,6 @@ object FormHeadsetControl: TFormHeadsetControl
     Margins.Bottom = 0
     Align = alClient
     TabOrder = 1
-    ExplicitHeight = 121
     object imgCover: TImage
       AlignWithMargins = True
       Left = 9
@@ -278,17 +277,16 @@ object FormHeadsetControl: TFormHeadsetControl
       Margins.Right = 8
       Margins.Bottom = 8
       Align = alLeft
+      Center = True
       Proportional = True
       Stretch = True
       OnMouseDown = imgCoverMouseDown
       OnMouseMove = imgCoverMouseMove
-      ExplicitLeft = 6
-      ExplicitTop = 10
     end
     object pnlInfo: TPanel
       Left = 117
       Top = 1
-      Width = 300
+      Width = 332
       Height = 116
       Align = alClient
       BevelOuter = bvNone
@@ -296,9 +294,8 @@ object FormHeadsetControl: TFormHeadsetControl
       ParentDoubleBuffered = False
       TabOrder = 0
       OnMouseDown = pnlInfoMouseDown
-      ExplicitLeft = 116
-      ExplicitWidth = 301
-      ExplicitHeight = 119
+      ExplicitLeft = 222
+      ExplicitWidth = 227
       object PlayerTitleLabel: TLabel
         Left = 8
         Top = 28
@@ -471,8 +468,8 @@ object FormHeadsetControl: TFormHeadsetControl
   object HeadsetTimer: TTimer
     Enabled = False
     OnTimer = HeadsetTimerTimer
-    Left = 32
-    Top = 32
+    Left = 216
+    Top = 16
   end
   object vilIcons: TVirtualImageList
     AutoFill = True
@@ -848,12 +845,12 @@ object FormHeadsetControl: TFormHeadsetControl
         Name = 'TreeCleanUnchecked'
       end>
     ImageCollection = DataModuleGui.ICIcons
-    Left = 217
+    Left = 353
     Top = 17
   end
   object PopupHeadset: TPopupMenu
     OnPopup = PopupHeadsetPopup
-    Left = 315
+    Left = 291
     Top = 18
     object PM_H_EnqueueEndOfPlaylist: TMenuItem
       Caption = 'Enqueue (at the end of the playlist)'
@@ -986,7 +983,7 @@ object FormHeadsetControl: TFormHeadsetControl
     ImageCollection = DataModuleGui.ICPlayerButtons
     Width = 36
     Height = 36
-    Left = 350
-    Top = 73
+    Left = 358
+    Top = 65
   end
 end

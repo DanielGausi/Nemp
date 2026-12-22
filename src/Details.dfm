@@ -1590,13 +1590,6 @@ object FDetails: TFDetails
     Left = 508
     Top = 96
   end
-  object ReloadTimer: TTimer
-    Enabled = False
-    Interval = 50
-    OnTimer = ReloadTimerTimer
-    Left = 320
-    Top = 40
-  end
   object PM_EditExtendedTags: TPopupMenu
     Left = 48
     Top = 163

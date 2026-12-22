@@ -99,7 +99,6 @@ uses Nemp_RessourceStrings, Nemp_ConstantsAndTypes, NempMainUnit, BibHelper, Tre
 
 
 procedure TDeleteSelection.FormCreate(Sender: TObject);
-var filename: String;
 begin
     TranslateComponent (self);
     HelpContext := HELP_CleanupLibrary;

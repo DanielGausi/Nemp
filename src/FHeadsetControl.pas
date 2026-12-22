@@ -101,7 +101,7 @@ implementation
 
 uses
   Nemp_RessourceStrings, Nemp_ConstantsAndTypes, PlaylistClass, MedienBibliothekClass,
-  AudioDisplayUtils, math, TreeHelper, AudioFileManagement, NempControls.Common,
+  AudioDisplayUtils, math, TreeHelper, CoverHelper, AudioFileManagement, NempControls.Common,
   Nemp_SkinSystem;
 
 {$R *.dfm}
@@ -319,12 +319,14 @@ end;
 
 procedure TFormHeadsetControl.RefreshHeadSetData;
 begin
+  NempPlayer.RefreshHeadsetCoverBitmap;
   if not assigned(NempPlayer.HeadSetAudioFile) then begin
     ClearHeadSetData;
     exit;
   end;
 
   imgCover.Picture.Assign(NempPlayer.HeadsetPicture);
+
   PlayerArtistLabel.Caption := NempDisplay.PlayerLine1(NempPlayer.HeadSetAudioFile, Nil);
   PlayerTitleLabel.Caption  := NempDisplay.PlayerLine2(NempPlayer.HeadSetAudioFile, Nil);
   BtnHeadsetRating.Visible := True;

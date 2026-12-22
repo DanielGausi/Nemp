@@ -114,6 +114,8 @@ function AFCompareTrackPeak(a1,a2: tAudioFile): Integer;
 function AFCompareBPM(a1,a2: tAudioFile): Integer;
 function AFCompareHarmonicKey(a1,a2: tAudioFile): Integer;
 
+function ValidPlaylistFile(aFilename: string): Boolean;
+
 var MainSort: IComparer<TAudioFile>;
 
 
@@ -344,6 +346,16 @@ begin
         end;
     end;
 end;
+
+function ValidPlaylistFile(aFilename: string): Boolean;
+var
+  extension: string;
+begin
+  extension := AnsiLowerCase(ExtractFileExt(aFilename));
+  result := (extension = '.m3u') or (extension = '.m3u8') or (extension = '.pls')
+      or (extension = '.npl') or (extension = '.asx') or (extension = '.wax');
+end;
+
 
 {
     --------------------------------------------------------

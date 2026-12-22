@@ -315,6 +315,10 @@ end;
 class procedure TNempPanel.PaintGraphicBackground(aColor: TColor; aSource: TGraphic; aDest: TCanvas;
   aOffset: TPoint; aTile, aResetCanvas: Boolean);
 begin
+  if aResetCanvas then
+        PaintSimpleBackground(aDest, aColor);
+
+
     if aTile then
       TileGraphic(aSource, aDest, aOffSet)
     else begin

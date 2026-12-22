@@ -46,12 +46,20 @@ uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,ShellApi,
   VirtualTrees, Hilfsfunktionen,   Dialogs, ImgList, ExtCtrls,
   Nemp_ConstantsAndTypes, NempAudioFiles, TreeHelper,
-  gnuGettext, StdCtrls, Buttons, SkinButtons, NempPanel, BaseForms;
+  gnuGettext, StdCtrls, Buttons, SkinButtons, NempPanel, BaseForms,
+  System.ImageList, Vcl.VirtualImageList, Vcl.Menus;
 
 type
   TPlaylistForm = class(TNempSubForm)
     ContainerPanelPlaylistForm: TNempPanel;
     pnlSplit: TPanel;
+    vilIconsSkin: TVirtualImageList;
+    vilIconsWindows: TVirtualImageList;
+    viTabButtons: TVirtualImageList;
+    PlaylistManagerPopup: TPopupMenu;
+    PlayListPOPUP: TPopupMenu;
+    PlaylistVST_HeaderPopup: TPopupMenu;
+    DefaultRatingPainter: TRatingPainter;
     procedure FormMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
     procedure FormShow(Sender: TObject);
@@ -84,6 +92,8 @@ type
     Resizing: Boolean;
     //NempRegionsDistance: TNempRegionsDistance;
     procedure RepaintForm;
+
+    procedure SetMenuImages(aImageListName: string);
   end;
 
 var
@@ -101,6 +111,12 @@ uses NempMainUnit,  SplitForm_Hilfsfunktionen, MedienlisteUnit,
 // Zur Zeit wird das nicht automatisch aufgerufen!!!!
 procedure TPlaylistForm.FormShow(Sender: TObject);
 begin
+
+  ClonePopupMenu(Nemp_MainForm.PlaylistVST_HeaderPopup, PlaylistVST_HeaderPopup);
+  ClonePopupMenu(Nemp_MainForm.PlayListPOPUP, PlayListPOPUP);
+  ClonePopupMenu(Nemp_MainForm.PlaylistManagerPopup, PlaylistManagerPopup);
+  MenusCloned := True; // not again
+
   Left   := BLeft   ;
   Top    := BTop    ;
   Height := BHeight ;
@@ -282,6 +298,18 @@ procedure TPlaylistForm.FormKeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
   Nemp_MainForm.FormKeyDown(Sender, Key, Shift);
+end;
+
+procedure TPlaylistForm.SetMenuImages(aImageListName: string);
+var
+  comp: TComponent;
+begin
+  comp := FindComponent(aImageListName);
+  if (comp is TCustomImageList) then begin
+    PlaylistManagerPopup.Images := TCustomImageList(comp);
+    PlayListPOPUP.Images := TCustomImageList(comp);
+    PlaylistVST_HeaderPopup.Images := TCustomImageList(comp);
+  end;
 end;
 
 

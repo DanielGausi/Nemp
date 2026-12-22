@@ -256,12 +256,12 @@ type
         fTop,
         fLeft,
         fWidth,
-        fHeight  : Integer;
+        fHeight: Integer;
         fDocked: Boolean;
         fVisible: Boolean;
 
         procedure CenterForm;
-
+        //procedure SetData(aFormData: TFormData);
       public
         property Top    : Integer read fTop     write fTop    ;
         property Left   : Integer read fLeft    write fLeft   ;
@@ -274,7 +274,7 @@ type
 
         function SetDataToString: String;
         procedure GetDataFromString(aString: String);
-        procedure SetData(aFormData: TFormData);
+
     end;
 
 
@@ -498,6 +498,8 @@ const
     NEMP_TIPSIZE = 128;
 
     NEMP_PLAYER_COVERSIZE = 88;
+    NEMP_PLAYER_COVERSIZE_HEADPHONE = 100;
+
 
     //MAX_DRAGFILECOUNT = 2500; Now: NempOptions.maxDragFileCount
 
@@ -1331,7 +1333,6 @@ procedure TNempOptions.SaveSettings;
 begin
 
   NempSettingsManager.WriteBool('Allgemein', 'StartMinimized', StartMinimized);
-
   NempSettingsManager.WriteBool('Allgemein', 'AutoCloseProgressWindow', AutoCloseProgressWindow);
   NempSettingsManager.WriteBool('Allgemein', 'ShowSplashScreen', ShowSplashScreen);
   NempSettingsManager.WriteInteger('Allgemein','LastKnownVersion', WIZ_CURRENT_SKINVERSION);
@@ -1555,7 +1556,7 @@ begin
     WindowDataStrings.Free;
   end;
 end;
-
+             (*
 procedure TNempFormData.SetData(aFormData: TFormData);
 begin
   fTop     := aFormData.Top      ;
@@ -1564,7 +1565,8 @@ begin
   fHeight  := aFormData.Height   ;
   fDocked  := aFormData.Docked   ;
   fVisible := aFormData.Visible  ;
-end;
+  fDPI     := aFormData.DPI      ;
+end;           *)
 
 function TNempFormData.SetDataToString: String;
   function BoolToStr(b: Boolean): String;
@@ -1582,6 +1584,16 @@ begin
             BoolToStr(fDocked) +';' +
             BoolToStr(fVisible)
 end;
+
+(*
+procedure TNempFormData.SetDPI(const Value: Integer);
+begin
+  // very generous limits
+  if (Value >= 48) and (Value <= 768) then
+    fDPI := Value
+  else
+    fDPI := 96;
+end;*)
 
 initialization
   fNempOptions := Nil;

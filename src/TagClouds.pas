@@ -750,7 +750,7 @@ end;
 function TCloudView.CalcBreadCrumbMargin: Integer;
 begin
   if fCategorySelectionVisible then
-    result := Ceil(FIRST_BREADCRUMB_MARGIN * fPartyModeMultiplier / 100)
+    result := ScaleValue(Ceil(FIRST_BREADCRUMB_MARGIN * fPartyModeMultiplier / 100))
   else
     result := 0;
 end;

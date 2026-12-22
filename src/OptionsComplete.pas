@@ -3233,7 +3233,7 @@ procedure TOptionsCompleteForm.LoadDefaultCover;
 begin
   img_DefaultCover.Picture.Bitmap.Width := img_DefaultCover.Width;
   img_DefaultCover.Picture.Bitmap.Height := img_DefaultCover.Height;
-  TCoverArtSearcher.GetDefaultCover(dcFile, img_DefaultCover.Picture, 0);
+  TCoverArtSearcher.GetDefaultCover(img_DefaultCover.Picture, 0);
   img_DefaultCover.Refresh;
 end;
 

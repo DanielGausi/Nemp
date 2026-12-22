@@ -651,7 +651,7 @@ begin
     with Nemp_MainForm do
     begin
         // save current settings
-        SaveWindowPosition(NempOptions.AnzeigeMode);
+        SaveWindowPosition(NempOptions.AnzeigeMode, NempPartyMode.ActiveScalingFactor);
         if NempOptions.AnzeigeMode = 1 then
         begin
           AuswahlForm.SaveWindowPosition;
@@ -694,12 +694,13 @@ begin
     with Nemp_MainForm do
     begin
         __MainContainerPanel.Constraints.MinHeight := 10;
-        Constraints.MinWidth := 0;
-        Constraints.MinHeight := cSplitMainFormHeight;
-        Constraints.MaxHeight := cSplitMainFormHeight;
+        // Constraints.MinWidth := 0;
+        //Constraints.MinHeight := cSplitMainFormHeight;        12.26...????
+        //Constraints.MaxHeight := cSplitMainFormHeight;        12.26...????
         NempLayout.PrepareSplitForm;
 
-        Height := cSplitMainFormHeight;
+        Height := ScaleValue(cSplitMainFormHeight);
+
         _ControlPanel.Parent := __MainContainerPanel;
         // _ControlPanel.Align := alClient;
         _ControlPanel.AlignWithMargins := True;
@@ -724,6 +725,8 @@ begin
         PlaylistPanel.Align   := alClient;
         if NempOptions.FormPositions[nfPlaylist].Visible then
           PlaylistForm.Show;
+        SwapStuffForProperScaling(PlaylistPanel);
+
         // Browse
         TreePanel.Parent := AuswahlForm.pnlSplit;
         TreePanel.Align   := alClient;
@@ -736,18 +739,31 @@ begin
         CloudPanel.Visible := MedienBib.BrowseMode = 2;
         if NempOptions.FormPositions[nfBrowse].Visible then
           AuswahlForm.Show;
+        SwapStuffForProperScaling(TreePanel);
+        SwapStuffForProperScaling(CoverFlowPanel);
+        SwapStuffForProperScaling(CloudPanel);
+
         // MediaList
         MedialistPanel.Parent  := MedienlisteForm.pnlSplit;
         MedialistPanel.Visible := True;
         MedialistPanel.Align   := alClient;
         if NempOptions.FormPositions[nfMediaLibrary].Visible then
           MedienlisteForm.Show;
+
+        MainVSTRatingPainter     := MedienlisteForm.SkinRatingPainter;
+        MainVSTHintRatingPainter := MedienlisteForm.DefaultRatingPainter;
+        PlaylistVSTHintRatingPainter := PlaylistForm.DefaultRatingPainter;
+        MedienlisteForm.SkinRatingPainter.RefreshImageIndexes;
+
+        SwapStuffForProperScaling(MediaListpanel);
+
         // File Overview, "Details"
         MedienBibDetailPanel.Parent  := ExtendedControlForm.pnlSplit;
         MedienBibDetailPanel.Align   := alClient;
         MedienBibDetailPanel.Visible := True;
         if NempOptions.FormPositions[nfExtendedControls].Visible then
           ExtendedControlForm.Show;
+        SwapStuffForProperScaling(MedienBibDetailPanel);
 
         // Set Size and Position of the ControlPanel
        // _ControlPanel.Left := 4;
@@ -802,15 +818,15 @@ begin
         Borderstyle := bsNone;
         Top     := NempOptions.FormPositions[nfMainMini].Top;
         Left    := NempOptions.FormPositions[nfMainMini].Left;
-        Width   := NempOptions.FormPositions[nfMainMini].Width;
-        Height  :=  cSplitMainFormHeight; // _ControlPanel.Height + 4;
-        Constraints.MaxHeight := cSplitMainFormHeight;
-        Constraints.MinHeight := cSplitMainFormHeight;
+        Width   := ScaleValue(NempOptions.FormPositions[nfMainMini].Width);
+        Height  :=  ScaleValue(cSplitMainFormHeight); // _ControlPanel.Height + 4;
+        //Constraints.MaxHeight := cSplitMainFormHeight;    12.26...????
+        //Constraints.MinHeight := cSplitMainFormHeight;    12.26...????
 
         //if NempFormBuildOptions.ControlPanelTwoRows then
         //    Constraints.MinWidth := 214
         //else
-            Constraints.MinWidth := 400;
+            //Constraints.MinWidth := 400;        12.26...????
 
         FixScrollbar;
 
@@ -829,17 +845,15 @@ begin
       Constraints.MaxHeight := 0; //5000;
       Constraints.MinHeight := 0; //MAINFORM_MinHeight;
 
-
-
    _ControlPanel.Align := alBottom;
    _ControlPanel.AlignWithMargins := False;
-   _ControlPanel.Height := 100;
-
+   _ControlPanel.Height := ScaleValue(100);
 
     MedienListeControlPanel.Width := EditFastSearch.Left + EditFastSearch.Width + 6;
     MedienListeStatusLBL.Width := MedienlisteFillPanel.Width - 16;
 
-      Height := 800; //_ControlPanel.Height + 2;
+      Height := ScaleValue(800); //_ControlPanel.Height + 2;             12.26...????    das muss anders, nich 800 ----
+
 
       Borderstyle := bsSizeable;
 
@@ -906,8 +920,6 @@ var //formregion,
   aPoint: TPoint;
 begin
 
-
-
     with Nemp_MainForm do
     begin
         aPoint := __MainContainerPanel.ClientToParent(Point(0,0), Nemp_MainForm );
@@ -940,6 +952,8 @@ begin
 end;
 
 procedure UpdateFormDesignNeu(newMode: Integer; NempStarting: Boolean = False);
+var
+  cDPI: Integer;
 begin
   with Nemp_MainForm do
   begin
@@ -956,19 +970,20 @@ begin
       begin
           NempOptions.MainFormMaximized := WindowState=wsMaximized;
           WindowState := wsNormal;
+          cDPI := CurrentPPI;
           // aktuelle Aufteilung speichern
           if Tag = 0 then
           begin
               NempOptions.FormPositions[nfMain].Top   := Top ;
               NempOptions.FormPositions[nfMain].Left  := Left;
-              NempOptions.FormPositions[nfMain].Height:= Height;
-              NempOptions.FormPositions[nfMain].Width := Width;
+              NempOptions.FormPositions[nfMain].Height:= UnscaleValue(Height, cDPI);
+              NempOptions.FormPositions[nfMain].Width := UnscaleValue(Width, cDPI);
           end else
           begin
               NempOptions.FormPositions[nfMainMini].Top   := Top ;
               NempOptions.FormPositions[nfMainMini].Left  := Left;
-              NempOptions.FormPositions[nfMainMini].Height:= Height;
-              NempOptions.FormPositions[nfMainMini].Width := Width;
+              NempOptions.FormPositions[nfMainMini].Height:= UnscaleValue(Height, cDPI);
+              NempOptions.FormPositions[nfMainMini].Width := UnscaleValue(Width, cDPI);
           end;
       end;
 
@@ -1012,12 +1027,22 @@ begin
                 JoinMainForm;
                 NempLayout.PrepareRebuild;
                 NempLayout.BuildMainForm(nil);
+                SwapStuffForProperScaling(PlaylistPanel);  // PlaylistForm
+                SwapStuffForProperScaling(TreePanel);      // AuswahlForm
+                SwapStuffForProperScaling(CoverFlowPanel); // AuswahlForm
+                SwapStuffForProperScaling(CloudPanel);     // AuswahlForm
+
+                MainVSTRatingPainter         := SkinRatingPainter;
+                MainVSTHintRatingPainter     := DefaultRatingPainter;
+                PlaylistVSTHintRatingPainter := DefaultRatingPainter;
+                SwapStuffForProperScaling(MediaListpanel);
+                SwapStuffForProperScaling(MedienBibDetailPanel);
             end;
 
             Top    := NempOptions.FormPositions[nfMain].Top ;
             Left   := NempOptions.FormPositions[nfMain].Left;
-            Height := NempOptions.FormPositions[nfMain].Height;
-            Width  := NempOptions.FormPositions[nfMain].Width;
+            Height := ScaleValue(NempOptions.FormPositions[nfMain].Height);
+            Width  := ScaleValue(NempOptions.FormPositions[nfMain].Width);
         end;
 
         1: begin

@@ -1186,7 +1186,7 @@ var pic: TPicture;
 begin
     pic := TPicture.Create;
     try
-        TCoverArtSearcher.GetDefaultCover(aDCType, pic, 0);
+        TCoverArtSearcher.GetDefaultCover(pic, 0);
         FitBitmapIn(aBitmap, pic.Graphic)
     finally
         pic.Free;

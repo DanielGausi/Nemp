@@ -118,7 +118,7 @@ object DeleteSelection: TDeleteSelection
         item
           Position = 0
           Text = 'Files'
-          Width = 189
+          Width = 193
         end>
     end
   end
@@ -183,7 +183,7 @@ object DeleteSelection: TDeleteSelection
       AlignWithMargins = True
       Left = 8
       Top = 8
-      Width = 668
+      Width = 433
       Height = 13
       Margins.Left = 8
       Margins.Top = 8
@@ -193,7 +193,6 @@ object DeleteSelection: TDeleteSelection
       Caption = 
         'Missing files on the selected drive (will be removed from the li' +
         'brary, if the drive is checked)'
-      ExplicitWidth = 433
     end
     object Panel1: TPanel
       AlignWithMargins = True
@@ -236,7 +235,7 @@ object DeleteSelection: TDeleteSelection
           item
             Position = 0
             Text = 'Playlists on the selected drive'
-            Width = 232
+            Width = 236
           end>
       end
       object VSTFiles: TVirtualStringTree
@@ -259,7 +258,7 @@ object DeleteSelection: TDeleteSelection
           item
             Position = 0
             Text = 'Audio files on the selected drive'
-            Width = 425
+            Width = 429
           end>
       end
     end

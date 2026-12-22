@@ -40,7 +40,7 @@ uses  Windows, Classes,  Controls, StdCtrls, ExtCtrls, Buttons, SysUtils, Contnr
       NempAudioFiles,  Nemp_ConstantsAndTypes, NempAPI, ShoutCastUtils, PostProcessorUtils,
       Hilfsfunktionen, gnuGettext, Nemp_RessourceStrings, OneINst,
       Easteregg, ScrobblerUtils, CustomizedScrobbler, SilenceDetection, System.UITypes,
-      mmSystem, System.WideStrUtils;
+      mmSystem, System.WideStrUtils, NempSkinnedTrackbar;
 
 const USER_WANT_PLAY = 1;
       USER_WANT_STOP = 2;
@@ -225,7 +225,7 @@ type
                            checkEasterEgg: boolean = False): DWord;
 
       function EqualizerIsNeeded: boolean;
-      procedure InitStreamEqualizer(aStream: DWord);
+      procedure InitStreamEqualizer(aStream: DWord; isMain: Boolean);
       procedure ApplyReplayGainToStream(aStream: DWord; aAudioFile: TAudioFile);
 
       // Setter/getter for some properties
@@ -317,6 +317,8 @@ type
       procedure DoMainPlayerStatusChanged(aStatus: teNempPlayerStatus);
     function GetUseVisualization: Boolean;
     function GetVisualizationInterval: Cardinal;
+
+    procedure ReCreateMainPlayerPicture;
 
 
     public
@@ -638,7 +640,7 @@ type
         function RefreshHeadsetCoverBitmap: Boolean;
 
         //function DrawPreview( DestWidth : Integer; DestHeight : Integer; SkinActive : Boolean = True) : HBITMAP;
-        procedure DrawPreviewNew(DestHeight : Integer; DestWidth : Integer; destBitmap: TBitmap; SkinActive : Boolean = True);
+        procedure DrawPreviewNew(DestHeight : Integer; DestWidth : Integer; destBitmap: TBitmap; mainProgressBar: TProgressRangeBar; SkinActive : Boolean = True);
 
         procedure SetCueSyncs;
 
@@ -714,7 +716,7 @@ Const
 
 implementation
 
-Uses NempMainUnit, AudioFileHelper, ID3v2Tags, AudioDisplayUtils, AudioFileManagement;
+Uses NempMainUnit, AudioFileHelper, ID3v2Tags, AudioDisplayUtils, AudioFileManagement, dmGUI;
 
 
 procedure EndFileProc(handle: HWND; Channel, Data: DWord; User: Pointer); stdcall;
@@ -912,7 +914,7 @@ begin
     fTrackDelayTimer := 0;
     fActivePluginIndex := -1;
 
-    fHeadSetCoverSize := NEMP_PLAYER_COVERSIZE;
+    fHeadSetCoverSize := NEMP_PLAYER_COVERSIZE_HEADPHONE;
     fMainCoverSize := NEMP_PLAYER_COVERSIZE;
 
     TAudioFileManager.OnPrepareAudioFileChange.Add(OnBeforeAudioFileChange);
@@ -1338,7 +1340,6 @@ end;
 procedure TNempPlayer.LoadSettings;
 var
   i: Integer;
-  tmp: Integer;
 begin
   MainDevice := NempSettingsManager.ReadInteger('Player','MainDevice',1);
   HeadsetDevice := NempSettingsManager.ReadInteger('Player','HeadsetDevice',2);
@@ -1866,7 +1867,7 @@ begin
       // Originale Samplerate des Streams bestimmen
       // braucht man beim verändern der Geschwindigkeit
       BASS_ChannelGetAttribute(Mainstream, BASS_ATTRIB_FREQ, OrignalSamplerate{!!});
-      InitStreamEqualizer(MainStream);
+      InitStreamEqualizer(MainStream, true);
 
       ApplyReplayGainToStream(Mainstream, MainAudioFile);
 
@@ -1928,7 +1929,7 @@ begin
               //begin
                 SlideStream := NEMP_CreateStream(MainAudioFile, AvoidMickyMausEffect, False, ScanMode);
                 SetEndSyncs(SlideStream);
-                InitStreamEqualizer(SlideStream);
+                InitStreamEqualizer(SlideStream, false);
                 ApplyReplayGainToStream(SlideStream, MainAudioFile);
 
                 if MainStreamIsTempoStream then
@@ -2208,7 +2209,7 @@ begin
     //if Not FromBeginning then
     BASS_ChannelSetPosition(Mainstream, fromPos, BASS_POS_BYTE);
 
-    InitStreamEqualizer(MainStream);
+    InitStreamEqualizer(MainStream, true);
     BASS_ChannelSetAttribute(MainStream, BASS_ATTRIB_VOL, fMainVolume);
 
     if MainStreamIsTempoStream then
@@ -2558,12 +2559,14 @@ end;
 function TNempPlayer.GetVisualizationInterval: Cardinal;
 begin
   case VisualisationMode of
-    vmOff: ;
+    vmOff      : result := 60000;
     vmVerySlow : result := 200;
     vmSlow     : result := 150;
     vmMedium   : result := 100;
     vmFast     : result := 50;
     vmVeryFast : result := 10;
+  else
+    result := 100;
   end;
 end;
 
@@ -2992,9 +2995,9 @@ begin
   end;
 end;
 
-procedure TNempPlayer.InitStreamEqualizer(aStream: Dword);
+procedure TNempPlayer.InitStreamEqualizer(aStream: Dword; isMain: Boolean);
 var i: integer;
-   locCompress, locEq: DWord ;
+   locCompress, locEq, tmpHnd: DWord ;
 begin
   if EqualizerIsNeeded then
   begin
@@ -3004,13 +3007,10 @@ begin
       BassCompress.fThreshold := 1.0;
       BASS_FXSetParameters(locCompress, @BassCompress);
 
-      if aStream = MainStream then
-      begin
+      if isMain then begin
         EqMainHnd := BASS_ChannelSetFX(aStream, BASS_FX_BFX_PEAKEQ, 5);
         locEq := EqMainHnd;
-      end
-      else
-      begin
+      end else begin
         EqSlideHnd := BASS_ChannelSetFX(aStream, BASS_FX_BFX_PEAKEQ, 5);
         locEq := EqSlideHnd;
       end;
@@ -3034,11 +3034,14 @@ begin
   // Reverb setzen
   if ReverbMix > -95 then
   begin
-      ReverbMainHnd := BASS_ChannelSetFX(aStream, BASS_FX_DX8_REVERB,1);
+      tmpHnd := BASS_ChannelSetFX(aStream, BASS_FX_DX8_REVERB,1);
+      //ReverbMainHnd := BASS_ChannelSetFX(aStream, BASS_FX_DX8_REVERB,1);
       BassFXReverb.fReverbTime := 1200;
       BassFXReverb.fHighFreqRTRatio := 0.1;
       BassFXReverb.fReverbMix := ReverbMix;
-      BASS_FXSetParameters(ReverbMainHnd, @BassFXReverb);
+      BASS_FXSetParameters(tmpHnd, @BassFXReverb);
+      if isMain then ReverbMainHnd := tmpHnd
+      else ReverbSlideHnd := tmpHnd;
       Reverb_IsActive := True;
   end else
       Reverb_IsActive := False;
@@ -3046,12 +3049,14 @@ begin
   // Echo
   if EchoWetDryMix > 0.01 then
   begin
-      EchoMainHnd := BASS_ChannelSetFX(aStream, BASS_FX_DX8_ECHO,1);
+      tmpHnd := BASS_ChannelSetFX(aStream, BASS_FX_DX8_ECHO,1);          // .....
       BassFXEcho.fFeedback := 50;
       BassFXEcho.fWetDryMix := EchoWetDryMix;
       BassFXEcho.fLeftDelay := EchoTime;
       BassFXEcho.fRightDelay := EchoTime;
-      BASS_FXSetParameters(EchoMainHnd, @BassFXEcho);
+      BASS_FXSetParameters(tmpHnd, @BassFXEcho);
+      if isMain then EchoMainHnd := tmpHnd
+      else EchoSlideHnd := tmpHnd;
       Echo_IsActive := True;
   end else
       Echo_IsActive := False;
@@ -3159,6 +3164,8 @@ end;
 
 Procedure TNempPlayer.SetEcho(mix, time: Single);
 begin
+
+
       if mix > 50 then mix := 50;                         // kleiner ist egal
       if (time < 100) and (time > - 1) then time := 100;
       if (time > 2000) then time := 2000;
@@ -3166,7 +3173,7 @@ begin
       if mix > -1 then fEchoWetDryMix := mix;
       if time > -1 then fEchoTime := time;
 
-      if Not Echo_IsActive then
+      if (Not Echo_IsActive) then
       begin
           EchoMainHnd := BASS_ChannelSetFX(MainStream, BASS_FX_DX8_ECHO,1);
           EchoSlideHnd := BASS_ChannelSetFX(SlideStream, BASS_FX_DX8_ECHO,1);
@@ -3899,71 +3906,74 @@ begin
   end;
 end;
 
+procedure TNempPlayer.ReCreateMainPlayerPicture;
+begin
+  MainPlayerPicture.Free;
+  MainPlayerPicture := TPicture.Create;
+end;
+
 function TNempPlayer.RefreshCoverBitmap: Boolean;
 begin
     result := True;
+    ReCreateMainPlayerPicture;
+
     MainPlayerPicture.Bitmap.Width := fMainCoverSize; //NEMP_PLAYER_COVERSIZE;
     MainPlayerPicture.Bitmap.Height := fMainCoverSize; //NEMP_PLAYER_COVERSIZE;
+
+    //MainPlayerPicture.Bitmap.AlphaFormat := afDefined;
+    MainPlayerPicture.Bitmap.PixelFormat := pf32bit;
 
     if assigned(MainAudioFile) then
     begin
         result := CoverArtSearcher.GetCover_Complete(MainAudioFile, MainPlayerPicture)
         // GetCover(MainAudioFile, MainPlayerPicture, True)
     end else
-        CoverArtSearcher.GetDefaultCover(dcFile, MainPlayerPicture, 0);
+        CoverArtSearcher.GetDefaultCover(MainPlayerPicture, 0);
         //result := True; // no audiofile, no downloading. ;-)
 end;
 
 function TNempPlayer.RefreshHeadsetCoverBitmap: Boolean;
-
-        procedure LoadHeadSetGraphic;
-        var fn: String;
-        begin
-            fn := ExtractFilePath(ParamStr(0)) + 'Images\default_cover_headphone.png';
-            if FileExists(fn) then
-                HeadsetPicture.LoadFromFile(fn);
-        end;
 begin
-    result := True;
+    result := assigned(HeadSetAudioFile);
     HeadsetPicture.Bitmap.Width := fHeadSetCoverSize; //NEMP_PLAYER_COVERSIZE;
     HeadsetPicture.Bitmap.Height := fHeadSetCoverSize; //NEMP_PLAYER_COVERSIZE;
 
-    //LoadHeadSetGraphic;
-    //exit;
-
-     // note, do not show proper Cover in HeadsetControls? or do it?
-     // 2025: Yes, we DO
-    if assigned(HeadSetAudioFile) then
-    begin
-        result := CoverArtSearcher.GetCover_Complete(HeadSetAudioFile, HeadsetPicture);
-        if not result then
-            LoadHeadSetGraphic;
-    end else
-    begin
-        LoadHeadSetGraphic;
-        result := False;
-    end;
-
+    if result then
+      result := CoverArtSearcher.GetCover_Complete(HeadSetAudioFile, HeadsetPicture);
+    if not result then
+      AssignCollectionBitmap(dmgui.DataModuleGui.ICGraphics, 'imgHeadphone', HeadsetPicture, fHeadSetCoverSize, fHeadSetCoverSize);
 end;
 
 procedure TNempPlayer.DrawPreviewNew(DestHeight : Integer; DestWidth : Integer;
-  destBitmap: TBitmap; SkinActive : Boolean = True);
+  destBitmap: TBitmap; mainProgressBar: TProgressRangeBar; SkinActive : Boolean = True);
 var
   h, pw  : Integer;
-  s: String;
+  s: string;
   r: TRect;
+  bufferBitmap: TBitmap;
+  BlendFunc: TBlendFunction;
 begin
+  // using a buffer bitmap, because of some issues with alpha channel otherwise
+  bufferBitmap := TBitmap.Create;
+  try
+        destBitmap.FreeImage;
         destBitmap.Width := DestWidth; // 200;
         destBitmap.Height := DestHeight; // 100;
         destBitmap.PixelFormat := pf32bit;
-        destBitmap.Canvas.Pen.Color := clBtnFace;
-        destBitmap.Canvas.Brush.Style := bsSolid;
-        destBitmap.Canvas.Brush.Color := clBtnFace;
-        destBitmap.Canvas.Rectangle(0, 0, destBitmap.Width, destBitmap.Height);
+
+        bufferBitmap.Width := DestWidth; // 200;
+        bufferBitmap.Height := DestHeight; // 100;
+        bufferBitmap.PixelFormat := pf32bit;
+        bufferBitmap.AlphaFormat := afPremultiplied;
+
+        bufferBitmap.Canvas.Pen.Color := clBtnFace;
+        bufferBitmap.Canvas.Brush.Style := bsSolid;
+        bufferBitmap.Canvas.Brush.Color := clBtnFace;
+        bufferBitmap.Canvas.Rectangle(0, 0, bufferBitmap.Width, bufferBitmap.Height);
 
         if SkinActive then begin
-            SetStretchBltMode(destBitmap.Canvas.Handle, HALFTONE);
-            StretchBlt(destBitmap.Canvas.Handle, 0, 0, //5 + 45 - (MainPlayerPicture.Height Div 4),
+            SetStretchBltMode(bufferBitmap.Canvas.Handle, HALFTONE);
+            StretchBlt(bufferBitmap.Canvas.Handle, 0, 0, //5 + 45 - (MainPlayerPicture.Height Div 4),
                   //MainPlayerPicture.Width Div 2, MainPlayerPicture.Height Div 2,
                   PreviewBackGround.Width , PreviewBackGround.Height ,
                   PreviewBackGround.Canvas.Handle, 0,0 ,
@@ -3976,57 +3986,71 @@ begin
             RefreshCoverBitmap;
         end;
 
-        SetStretchBltMode(destBitmap.Canvas.Handle, HALFTONE);
-        StretchBlt(destBitmap.Canvas.Handle, 6, 6, //5 + 45 - (MainPlayerPicture.Height Div 4),
+        {SetStretchBltMode(bufferBitmap.Canvas.Handle, HALFTONE);
+        StretchBlt(bufferBitmap.Canvas.Handle, 6, 6, //5 + 45 - (MainPlayerPicture.Height Div 4),
                   MainPlayerPicture.Bitmap.Width , MainPlayerPicture.Bitmap.Height ,
                   MainPlayerPicture.Bitmap.Canvas.Handle, 0,0 ,
                   MainPlayerPicture.Bitmap.Width, MainPlayerPicture.Bitmap.Height,
                   SRCCOPY);
+        }
+        // copy MainPlayerPicture with alpha channel to the bufferBitmap
+        // (StretchBlt does not support transparency at all)
+        BlendFunc.BlendOp := AC_SRC_OVER;
+        BlendFunc.BlendFlags := 0;
+        BlendFunc.SourceConstantAlpha := 255;
+        BlendFunc.AlphaFormat := AC_SRC_ALPHA;
+        AlphaBlend(
+          bufferBitmap.Canvas.Handle, 6, 6,
+          MainPlayerPicture.Bitmap.Width, MainPlayerPicture.Bitmap.Height,
+          MainPlayerPicture.Bitmap.Canvas.Handle, 0, 0,
+          MainPlayerPicture.Bitmap.Width, MainPlayerPicture.Bitmap.Height,
+          BlendFunc
+        );
 
         if assigned(MainAudioFile) then
         begin
             fDefaultCoverIsLoaded := False;
-            destBitmap.Canvas.Brush.Style := bsClear;
-            destBitmap.Canvas.Font.Size := 8;
-            destBitmap.Canvas.Font.Style := [];
+            bufferBitmap.Canvas.Brush.Style := bsClear;
+            bufferBitmap.Canvas.Font.Size := 8;
+            bufferBitmap.Canvas.Font.Style := [];
 
             if Not UnKownInformation(MainAudioFile.Artist) then
             begin
                 s := StringReplace(NempDisplay.GetNonEmptyTitle(MainAudioFile),'&','&&',[rfReplaceAll]);
                 r := Rect(102, 4, 198, 70);
-                destBitmap.Canvas.TextRect(r, s, [tfWordBreak, tfCalcRect]);
+                bufferBitmap.Canvas.TextRect(r, s, [tfWordBreak, tfCalcRect]);
                 // get needed Height of the Artist-String
                 h := r.Bottom - r.Top;
                 if h > 39 then
                     h := 39;
 
                 // but draw 3 lines maximum
-                destBitmap.Canvas.Font.Color := fPreviewTitleColor;
+                bufferBitmap.Canvas.Font.Color := fPreviewTitleColor;
                 r := Rect(102, 4, 198, 43);
-                destBitmap.Canvas.TextRect(r, s, [tfWordBreak]);
+                bufferBitmap.Canvas.TextRect(r, s, [tfWordBreak]);
 
                 s := StringReplace(MainAudioFile.Artist,'&','&&',[rfReplaceAll]);
-                destBitmap.Canvas.Font.Color := fPreviewArtistColor;
+                bufferBitmap.Canvas.Font.Color := fPreviewArtistColor;
                 r := Rect(102, 4 + h, 198, 70);
-                destBitmap.Canvas.TextRect(r, s, [tfWordBreak]);
-                destBitmap.Canvas.Font.Color := fPreviewTimeColor;
+                bufferBitmap.Canvas.TextRect(r, s, [tfWordBreak]);
+                bufferBitmap.Canvas.Font.Color := fPreviewTimeColor;
                 if MainAudioFile.isStream then
-                  destBitmap.Canvas.TextOut(102,72, '(Webradio)')
+                  bufferBitmap.Canvas.TextOut(102,72, '(Webradio)')
                 else
-                  destBitmap.Canvas.TextOut(102,72, SecToStr(Time) + ' (' + SecToStr(MainAudioFile.Duration) + ')'   );
+                  bufferBitmap.Canvas.TextOut(102,72, SecToStr(Time) + ' (' + SecToStr(MainAudioFile.Duration) + ')'   );
 
             end else
             begin
                 // just the title
                 s := StringReplace(NempDisplay.GetNonEmptyTitle(MainAudioFile),'&','&&',[rfReplaceAll]);
-                destBitmap.Canvas.Font.Color := fPreviewTitleColor;
+                bufferBitmap.Canvas.Font.Color := fPreviewTitleColor;
                 r := Rect(102, 4, 198, 70);
-                destBitmap.Canvas.TextRect(r, s, [tfWordBreak]);
-                destBitmap.Canvas.Font.Color := fPreviewTimeColor;
+                bufferBitmap.Canvas.TextRect(r, s, [tfWordBreak]);
+                bufferBitmap.Canvas.Font.Color := fPreviewTimeColor;
                 if MainAudioFile.isStream then
-                    destBitmap.Canvas.TextOut(102,72, '(Webradio)')
+                    bufferBitmap.Canvas.TextOut(102,72, '(Webradio)')
                 else
-                    destBitmap.Canvas.TextOut(102,72, SecToStr(Time) + ' (' + SecToStr(MainAudioFile.Duration) + ')'   );
+                    bufferBitmap.Canvas.TextOut(102,72, SecToStr(Time) + ' (' + SecToStr(MainAudioFile.Duration) + ')'   );
             end;
 
             // Draw progress
@@ -4042,20 +4066,38 @@ begin
                 }
             end else
             begin
-                destBitmap.canvas.Pen.color := fPreviewShapePenColor;
-                destBitmap.Canvas.Pen.Width := 1;
-                destBitmap.Canvas.Brush.Color := fPreviewShapeBrushColor;
-                destBitmap.Canvas.Brush.Style := bsSolid;
+
+              TProgressRangeBar.DrawPreviewProgress(bufferBitmap.canvas,
+              Rect(102,87,102+88, 93),
+              mainProgressBar);
+               {
+                bufferBitmap.canvas.Pen.color := fPreviewShapePenColor;
+                bufferBitmap.Canvas.Pen.Width := 1;
+                bufferBitmap.Canvas.Brush.Color := fPreviewShapeBrushColor;
+                bufferBitmap.Canvas.Brush.Style := bsSolid;
                 pw := 88;
-                destBitmap.Canvas.Rectangle(102, 87, 102+pw, 93 );
-                destBitmap.canvas.Pen.color :=   fPreviewShapeProgressPenColor;
-                destBitmap.Canvas.Brush.Color := fPreviewShapeProgressBrushColor;
-                destBitmap.Canvas.Rectangle(102, 87, 102 + round(Progress*pw), 93 );
+                bufferBitmap.Canvas.Rectangle(102, 87, 102+pw, 93 );
+                bufferBitmap.canvas.Pen.color :=   fPreviewShapeProgressPenColor;
+                bufferBitmap.Canvas.Brush.Color := fPreviewShapeProgressBrushColor;
+                bufferBitmap.Canvas.Rectangle(102, 87, 102 + round(Progress*pw), 93 );
+                }
             end;
         end else
         begin
+          // no audiofile, nothing to draw
 
         end;
+
+        // copy bufferBitmap to actual destination bitmap
+        SetStretchBltMode(destBitmap.Canvas.Handle, HALFTONE);
+        StretchBlt(destBitmap.Canvas.Handle, 0, 0,
+                  destBitmap.Width , destBitmap.Height ,
+                  bufferBitmap.Canvas.Handle, 0,0 ,
+                  bufferBitmap.Width, bufferBitmap.Height,
+                  SRCCOPY);
+  finally
+    bufferBitmap.Free;
+  end;
 end;
 
 (*
@@ -4683,8 +4725,8 @@ begin
             BASS_ChannelSetAttribute(ThreadedSlideStream, BASS_ATTRIB_FREQ, OrignalSamplerate * fSampleRateFaktor);
         end;
 
-        InitStreamEqualizer(ThreadedMainStream);
-        InitStreamEqualizer(ThreadedSlideStream);
+        InitStreamEqualizer(ThreadedMainStream, true);
+        InitStreamEqualizer(ThreadedSlideStream, false);
 
         ApplyReplayGainToStream(ThreadedMainStream, MainAudioFile);
         ApplyReplayGainToStream(ThreadedSlideStream, MainAudioFile);

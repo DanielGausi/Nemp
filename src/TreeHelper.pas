@@ -46,7 +46,7 @@ uses Windows, Graphics, SysUtils, VirtualTrees, Forms, Controls, NempAudioFiles,
 
   function FontSelectorItemIndexToStyle(m: Integer):TFontstyles;
 
-  procedure VSTColumns_SaveSettings(aVST: TVirtualStringTree);
+  procedure VSTColumns_SaveSettings(aVST: TVirtualStringTree; aPartyModeFactor: Integer);
   procedure VSTColumns_LoadSettings(aVST: TVirtualStringTree);
 
   function GetOldNode(ac: TAudioCollection; aTree: TVirtualStringTree): PVirtualNode; overload;
@@ -76,7 +76,7 @@ uses Windows, Graphics, SysUtils, VirtualTrees, Forms, Controls, NempAudioFiles,
 implementation
 
 uses
-  NempMainUnit, PlayerClass, PlaylistClass, MainFormHelper, AudioDisplayUtils,
+  NempMainUnit, BaseForms, PlayerClass, PlaylistClass, MainFormHelper, AudioDisplayUtils,
   Cover.ViewCache, VCL.Themes, VCL.GraphUtil, Nemp_SkinSystem;
 
 
@@ -129,18 +129,20 @@ begin
     end;
 end;
 
-procedure VSTColumns_SaveSettings(aVST: TVirtualStringTree);
+procedure VSTColumns_SaveSettings(aVST: TVirtualStringTree; aPartyModeFactor: Integer);
 var
-  i: Integer;
+  i, cDPI: Integer;
   rawVisible, rawPos, rawWidth: String;
 begin
+
+  cDPI := aVST.CurrentPPI;
   rawPos := IntToStr(aVST.Header.Columns[0].Position);
-  rawWidth :=   IntToStr(aVST.Header.Columns[0].Width);
+  rawWidth := IntToStr(UnscaleValue(aVST.Header.Columns[0].Width, cDPI, aPartyModeFactor));
   rawVisible := BoolToStr(coVisible in aVST.Header.Columns[0].Options);
 
   for i := 1 to cLibraryColumnCount - 1 do begin
     rawPos := rawPos + ';' + IntToStr(aVST.Header.Columns[i].Position);
-    rawWidth   := rawWidth   + ';' + IntToStr(aVST.Header.Columns[i].Width);
+    rawWidth   := rawWidth   + ';' + IntToStr(UnscaleValue(aVST.Header.Columns[i].Width, cDPI, aPartyModeFactor));
     rawVisible := rawVisible + ';' + BoolToStr(coVisible in aVST.Header.Columns[i].Options);
   end;
 
@@ -158,6 +160,7 @@ var
   i, colIdx: Integer;
   VisibleList, PosList, WidthList: TStringList;
 begin
+
     NempSettingsManager.ReadString('MediaListColumns', 'Position', '');
     NempSettingsManager.ReadString('MediaListColumns', 'Width', '');
     NempSettingsManager.ReadString('MediaListColumns', 'Visible', '');
@@ -180,7 +183,7 @@ begin
           if colIdx = -1 then
             colIdx := i;
           aVST.Header.Columns[colIdx].Position := i;
-          aVST.Header.Columns[colIdx].Width := StrToIntDef(WidthList[colIdx], DefaultColumns[colIdx].width);
+          aVST.Header.Columns[colIdx].Width := aVST.ScaleValue(StrToIntDef(WidthList[colIdx], DefaultColumns[colIdx].width));
           if not StrToBool(VisibleList[colIdx]) then
             aVST.Header.Columns[colIdx].Options := aVST.Header.Columns[colIdx].Options - [coVisible]
         end;
@@ -189,7 +192,7 @@ begin
         for i := PosList.Count to cLibraryColumnCount - 1 do
         begin
           aVST.Header.Columns[i].Position := DefaultColumns[i].Position;
-          aVST.Header.Columns[i].Width := DefaultColumns[i].width;
+          aVST.Header.Columns[i].Width := aVST.ScaleValue(DefaultColumns[i].width);
           if not DefaultColumns[i].Visible then
             aVST.Header.Columns[i].Options := aVST.Header.Columns[i].Options - [coVisible]
         end;
@@ -199,7 +202,7 @@ begin
         for i := 0 to cLibraryColumnCount-1 do
         begin
           aVST.Header.Columns[i].Position := DefaultColumns[i].Position;
-          aVST.Header.Columns[i].Width := DefaultColumns[i].width;
+          aVST.Header.Columns[i].Width := aVST.ScaleValue(DefaultColumns[i].width);
           if not DefaultColumns[i].Visible then
             aVST.Header.Columns[i].Options := aVST.Header.Columns[i].Options - [coVisible]
         end;

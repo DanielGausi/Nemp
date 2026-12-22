@@ -47,12 +47,21 @@ uses
   ShellApi, VirtualTrees,
   Dialogs, ExtCtrls, ImgList, Nemp_ConstantsAndTypes, NempAudioFiles, Hilfsfunktionen,
   Menus,gnuGettext,
-  Nemp_RessourceStrings,  StdCtrls, Buttons, SkinButtons, NempPanel, BaseForms;
+  Nemp_RessourceStrings,  StdCtrls, Buttons, SkinButtons, NempPanel, BaseForms,
+  System.ImageList, Vcl.VirtualImageList;
 
 type
   TMedienlisteForm = class(TNempSubForm)
     ContainerPanelMedienBibForm: TNempPanel;
     pnlSplit: TPanel;
+    viTabButtons: TVirtualImageList;
+    vilIconsWindows: TVirtualImageList;
+    vilIconsSkin: TVirtualImageList;
+    Medialist_View_PopupMenu: TPopupMenu;
+    VST_ColumnPopup: TPopupMenu;
+    QuickSearchHistory_PopupMenu: TPopupMenu;
+    DefaultRatingPainter: TRatingPainter;
+    SkinRatingPainter: TRatingPainter;
     procedure FormShow(Sender: TObject);
     procedure FormMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
@@ -86,6 +95,7 @@ type
     //NempRegionsDistance: TNempRegionsDistance;
 
     procedure RepaintForm;
+    procedure SetMenuImages(aImageListName: string);
 
   end;
 
@@ -103,6 +113,11 @@ uses NempMainUnit, SplitForm_Hilfsfunktionen, AuswahlUnit,
 // Zur Zeit wird das nicht automatisch aufgerufen!!!!
 procedure TMedienlisteForm.FormShow(Sender: TObject);
 begin
+  ClonePopupMenu(Nemp_MainForm.Medialist_View_PopupMenu, Medialist_View_PopupMenu);
+  ClonePopupMenu(Nemp_MainForm.VST_ColumnPopup, VST_ColumnPopup);
+  ClonePopupMenu(Nemp_MainForm.QuickSearchHistory_PopupMenu, QuickSearchHistory_PopupMenu);
+  MenusCloned := True; // not again
+
   Left   := BLeft   ;
   Top    := BTop    ;
   Height := BHeight ;
@@ -289,6 +304,18 @@ procedure TMedienlisteForm.FormKeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
   Nemp_MainForm.FormKeyDown(Sender, Key, Shift);
+end;
+
+procedure TMedienlisteForm.SetMenuImages(aImageListName: string);
+var
+  comp: TComponent;
+begin
+  comp := FindComponent(aImageListName);
+  if (comp is TCustomImageList) then begin
+    Medialist_View_PopupMenu.Images := TCustomImageList(comp);
+    VST_ColumnPopup.Images := TCustomImageList(comp);
+    // QuickSearchHistory_PopupMenu.Images := TCustomImageList(comp);
+  end;
 end;
 
 

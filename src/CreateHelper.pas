@@ -78,8 +78,8 @@ begin
 end;
 
 function LoadSettings: Boolean;
-var colIdx: Integer;
-    aMenuItem: TMenuItem;
+var //colIdx: Integer;
+    //aMenuItem: TMenuItem;
     tmpwstr, g15path: UnicodeString;
 
 begin
@@ -121,8 +121,6 @@ begin
         //Player initialisieren, Load Plugins.
         NempPlayer.InitBassEngine(FOwnMessageHandler, ExtractFilePath(ParamStr(0)) + 'Bass\', tmpwstr);
 
-
-
         // VCL an den Player anpassen
         PlaylistDateienOpenDialog.Filter := tmpwstr;
 
@@ -134,7 +132,7 @@ begin
 
         VSTColumns_LoadSettings(VST);
 
-        colIdx := VST.Header.Columns.GetFirstColumn;
+        {colIdx := VST.Header.Columns.GetFirstColumn;  // -> Moved to OnPopup
         while colIdx >= 0 do begin
           aMenuItem := TMenuItem.Create(Nemp_MainForm);
           aMenuItem.AutoHotkeys := maManual;
@@ -146,12 +144,14 @@ begin
 
           colIdx := VST.Header.Columns.GetNextColumn(colIdx);
         end;
+        }
 
         NempUpdater.LoadSettings;
         NempPartyMode.LoadSettings;
 
         CoverManager.LoadSettings;
         DummyImageList.Width := CoverManager.CoverSize;
+        AuswahlForm.DummyImageList.Width := CoverManager.CoverSize;
         CoverManagerHint.LoadSettingsHintCover;
 
         Tag := -1;
@@ -443,12 +443,12 @@ begin
 
         VST.ShowHint := MedienBib.ShowHintsInMedialist;
         PlaylistVST.ShowHint := MedienBib.ShowHintsInMedialist; //NempPlaylist.ShowHintsInPlaylist;
-        ArtistsVST.DefaultNodeHeight := NempOptions.ArtistAlbenRowHeight;
-        AlbenVST.DefaultNodeHeight   := NempOptions.ArtistAlbenRowHeight;
+        ArtistsVST.DefaultNodeHeight := ScaleValue(NempOptions.ArtistAlbenRowHeight);
+        AlbenVST.DefaultNodeHeight   := ScaleValue(NempOptions.ArtistAlbenRowHeight);
         ArtistsVST.Font.Size         := NempOptions.ArtistAlbenFontSize;
         AlbenVST.Font.Size           := NempOptions.ArtistAlbenFontSize;
-        VST.DefaultNodeHeight         := NempOptions.RowHeight;
-        PlaylistVST.DefaultNodeHeight := NempOptions.RowHeight;
+        VST.DefaultNodeHeight         := ScaleValue(NempOptions.RowHeight);
+        PlaylistVST.DefaultNodeHeight := ScaleValue(NempOptions.RowHeight);
         if NempOptions.ChangeFontSizeOnLength then
             maxFont := MaxFontSize(NempOptions.DefaultFontSize)
         else

@@ -580,7 +580,7 @@ MainForm_PlaylistMenu_NoStopAfterTitle = 'Do not stop after current title';
 MainForm_ReverseBtnHint_PlayNormal  = 'Play forwards';
 MainForm_ReverseBtnHint_PlayReverse = 'Play backwards';
 
-MainForm_ABRepeatBtnHint_Show = 'Show controls for A-B-Repeat';
+MainForm_ABRepeatBtnHint_Show = 'Enable A-B-Repeat';
 MainForm_ABRepeatBtnHint_Hide = 'Disable A-B-Repeat';
 
 MainForm_ShuttingDownHint          = 'Shutting down...';
@@ -833,7 +833,7 @@ Player_FilenameWebradioTooLong = 'The filename for this stream is to long and au
 Player_NoReversePossible = 'It seems that you deleted the playing file from the playlist. Therefore this function cannot be executed.';
 
 Player_UnkownArtist = '(Unknown Artist)';
-Player_NoTitleLoaded = 'Nothing to play ... drop a music file here to start';
+Player_NoTitleLoaded = 'Drop a music file here to start.';
 //Player_NoTitleLoadedDropHereToStart = 'Drop an audiofile here to start playback';
 
 AudioFileProperty_Webstream   = 'Webstream';

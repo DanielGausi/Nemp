@@ -277,6 +277,10 @@ type
       procedure LoadSettings;
       procedure SaveSettings;
 
+      function IsPotentiallyPlayable(aFilename: string): Boolean;
+      function ReadyForNewFiles(doEnqueue, doDeleteFiles: Boolean): Boolean;
+      procedure AddPotentiallyPlayableFile(aFilename: string; aStartPlay, aEnqueue: Boolean);
+
       procedure OverwritePlayingIndexWithMaxCount;
       procedure InitPlayingFile(StartAtOldPosition: Boolean = False);
       // the most important methods: Play, Playnext, ...
@@ -590,6 +594,60 @@ begin
   PlaylistManager.SaveSettings;
 end;
 
+function TNempPlaylist.IsPotentiallyPlayable(aFilename: string): Boolean;
+var
+  extension: string;
+begin
+  extension := AnsiLowerCase(ExtractFileExt(aFilename));
+  result := (not ValidPlaylistFile(aFilename))
+      and (extension <> '.gmp')
+      and (extension <> '.cue')
+end;
+
+function TNempPlaylist.ReadyForNewFiles(doEnqueue, doDeleteFiles: Boolean): Boolean;
+begin
+  if doEnqueue then
+    result := True
+  else begin
+    if PlaylistManager.PreparePlaylistLoading(-2, Playlist, PlayingIndex, Round(PlayingTrackPos)) then begin
+      if doDeleteFiles then begin
+        PlaylistManager.Reset;
+        ClearPlaylist;
+      end;
+      result := True;
+    end else
+      result := False;
+  end;
+end;
+
+procedure TNempPlaylist.AddPotentiallyPlayableFile(aFilename: string; aStartPlay, aEnqueue: Boolean);
+begin
+  if IsPotentiallyPlayable(aFilename) then begin
+    // Parameter immer an die Playlist anhängen
+    if not ProcessingBufferlist then
+      BufferStringList.Add(aFilename);
+    LastCommandWasPlay := Not aEnqueue;
+  end // if PotentiallyPlayable
+  else begin
+    if ValidPlaylistFile(aFilename) then begin
+      // change (bugfix?) in version 4.14
+      // if multiple playlists are selected for "Play in Nemp": Play only one. Which one doesn't really matter
+      if ReadyForNewFiles(aEnqueue, True) then begin
+        LoadFromFile(aFilename);
+        if aStartplay then
+          InitPlayingFile;
+      end;
+    end // if ValidPlaylistFile
+    else begin
+      if (AnsiLowerCase(ExtractFileExt(aFilename)) = '.cue') then begin
+        LoadCueSheet(aFilename);
+        if aStartplay then
+          InitPlayingFile;
+      end;
+    end;
+  end;
+
+end;
 
 {
     --------------------------------------------------------

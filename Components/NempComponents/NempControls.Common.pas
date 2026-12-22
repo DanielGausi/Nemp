@@ -3,7 +3,7 @@ unit NempControls.Common;
 interface
 
 uses
-  Windows, Messages, Vcl.Controls, Vcl.Forms, System.Types, System.Classes, Vcl.Graphics;
+  Windows, Messages, Vcl.Controls, Vcl.Forms, System.Types, System.Classes, Vcl.Graphics, Vcl.ImgList;
 
 type
   TNempDrawMode = (dm_Windows, dm_Skin);
@@ -11,6 +11,8 @@ type
   procedure DrawParentImage(Control: TControl; Dest: TCanvas; InvalidateParent: Boolean = False); overload;
   procedure DrawParentImage(Control: TControl; DC: HDC; InvalidateParent: Boolean = False); overload;
   function TileGraphic(const Source: TGraphic; const Target: TCanvas; Offset: TPoint): Boolean;
+  procedure DrawImageStretchedAlpha(ImageList: TCustomImageList; Index: Integer;
+    Target: TCanvas; const TargetRect: TRect; Enabled: Boolean);
 
 implementation
 
@@ -101,6 +103,44 @@ begin
       Inc(xLoop, Source.Width);
     end;
     inc(yLoop, Source.Height);
+  end;
+end;
+
+procedure DrawImageStretchedAlpha(ImageList: TCustomImageList; Index: Integer;
+  Target: TCanvas; const TargetRect: TRect; Enabled: Boolean);
+var
+  Bmp: TBitmap;
+  BlendFunc: TBlendFunction;
+begin
+  Bmp := TBitmap.Create;
+  try
+    // 32-Bit Format mit Alpha-Kanal erzwingen
+    Bmp.PixelFormat := pf32bit;
+    Bmp.AlphaFormat := afDefined;
+    Bmp.SetSize(ImageList.Width, ImageList.Height);
+
+    // Bitmap komplett transparent (ARGB = 0) initialisieren
+    ZeroMemory(Bmp.ScanLine[Bmp.Height - 1], Bmp.Width * Bmp.Height * 4);
+
+    // Bild direkt auf das 32-Bit-Bitmap zeichnen (erhält den Alpha-Kanal)
+    ImageList.Draw(Bmp.Canvas, 0, 0, Index, Enabled);
+
+    // Blend-Funktion für AlphaBlend konfigurieren
+    BlendFunc.BlendOp := AC_SRC_OVER;
+    BlendFunc.BlendFlags := 0;
+    BlendFunc.SourceConstantAlpha := 255; // 255 = volle Deckkraft des Originals
+    BlendFunc.AlphaFormat := AC_SRC_ALPHA; // WICHTIG: Nutzt den Alpha-Kanal des Bitmaps
+
+    // Gestreckt und alpha-transparent auf das Ziel-Canvas zeichnen
+    Windows.AlphaBlend(
+      Target.Handle,
+      TargetRect.Left, TargetRect.Top, TargetRect.Width, TargetRect.Height,
+      Bmp.Canvas.Handle,
+      0, 0, Bmp.Width, Bmp.Height,
+      BlendFunc
+    );
+  finally
+    Bmp.Free;
   end;
 end;
 

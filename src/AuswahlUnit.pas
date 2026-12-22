@@ -47,12 +47,20 @@ uses
   ImgList, VirtualTrees, 
   Dialogs, ExtCtrls, StdCtrls, Buttons,  Nemp_ConstantsAndTypes,
   NempAudioFiles, Hilfsfunktionen, Menus,
-  gnuGettext, Nemp_RessourceStrings, SkinButtons, NempPanel, BaseForms;
+  gnuGettext, Nemp_RessourceStrings, SkinButtons, NempPanel, BaseForms,
+  System.ImageList, Vcl.VirtualImageList;
 
 type
   TAuswahlForm = class(TNempSubForm)
     ContainerPanelAuswahlform: TNempPanel;
     pnlSplit: TPanel;
+    viTabButtons: TVirtualImageList;
+    vilIconsWindows: TVirtualImageList;
+    vilIconsSkin: TVirtualImageList;
+    Medialist_Category_PopupMenu: TPopupMenu;
+    Medialist_Collection_PopupMenu: TPopupMenu;
+    Medialist_Browse_Categories_PopupMenu: TPopupMenu;
+    DummyImageList: TVirtualImageList;
     procedure FormMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
     procedure FormShow(Sender: TObject);
@@ -86,6 +94,7 @@ type
     Resizing: Boolean;
 
     procedure RepaintForm;
+    procedure SetMenuImages(aImageListName: string);
   end;
 
 var
@@ -102,6 +111,11 @@ uses NempMainUnit, SplitForm_Hilfsfunktionen, MedienlisteUnit,
 // Zur Zeit wird das nicht automatisch aufgerufen!!!!
 procedure TAuswahlForm.FormShow(Sender: TObject);
 begin
+  ClonePopupMenu(Nemp_MainForm.Medialist_Category_PopupMenu, Medialist_Category_PopupMenu);
+  ClonePopupMenu(Nemp_MainForm.Medialist_Collection_PopupMenu, Medialist_Collection_PopupMenu);
+  ClonePopupMenu(Nemp_MainForm.Medialist_Browse_Categories_PopupMenu, Medialist_Browse_Categories_PopupMenu);
+  MenusCloned := True; // not again
+
   Left   := BLeft   ;
   Top    := BTop    ;
   Height := BHeight ;
@@ -262,7 +276,6 @@ begin
       end;
 end;
 
-
 procedure TAuswahlForm.WMWindowPosChanging(var Message: TWMWINDOWPOSCHANGING);
 var tmp: Boolean;
 begin
@@ -311,6 +324,18 @@ procedure TAuswahlForm.FormKeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
   Nemp_MainForm.FormKeyDown(Sender, Key, Shift);
+end;
+
+procedure TAuswahlForm.SetMenuImages(aImageListName: string);
+var
+  comp: TComponent;
+begin
+  comp := FindComponent(aImageListName);
+  if (comp is TCustomImageList) then begin
+    Medialist_Category_PopupMenu.Images := TCustomImageList(comp);
+    Medialist_Collection_PopupMenu.Images := TCustomImageList(comp);
+    Medialist_Browse_Categories_PopupMenu.Images := TCustomImageList(comp);
+  end;
 end;
 
 

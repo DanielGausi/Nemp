@@ -40,8 +40,6 @@ object Nemp_MainForm: TNemp_MainForm
     Height = 627
     Align = alClient
     BevelOuter = bvNone
-    DoubleBuffered = False
-    ParentDoubleBuffered = False
     TabOrder = 0
     OnMouseDown = __MainContainerPanelMouseDown
     OnMouseMove = __MainContainerPanelMouseMove
@@ -78,6 +76,8 @@ object Nemp_MainForm: TNemp_MainForm
         Height = 100
         Align = alClient
         BevelOuter = bvNone
+        DoubleBuffered = True
+        ParentDoubleBuffered = False
         PopupMenu = Player_PopupMenu
         TabOrder = 0
         OnMouseDown = PaintFrameMouseDown
@@ -87,48 +87,30 @@ object Nemp_MainForm: TNemp_MainForm
         DrawMode = dm_Windows
         DrawFrame = False
         BackgroundBasePanel = True
+        OnPaintBackground = PanelPaintBackground
         OwnerDraw = False
-        object PlayerControlCoverPanel: TNempPanel
-          Tag = 6
-          Left = 40
-          Top = 0
-          Width = 100
-          Height = 100
+        object CoverImage: TAudioCoverImage
+          AlignWithMargins = True
+          Left = 44
+          Top = 4
+          Width = 88
+          Height = 92
+          Margins.Left = 4
+          Margins.Top = 4
+          Margins.Right = 4
+          Margins.Bottom = 4
           Align = alLeft
-          BevelInner = bvRaised
-          BevelOuter = bvLowered
-          DoubleBuffered = True
-          ParentDoubleBuffered = False
-          TabOrder = 1
-          Ratio = 0
-          DrawMode = dm_Windows
-          DrawFrame = True
-          BackgroundBasePanel = True
-          OnPaintBackground = PanelPaintBackground
-          OwnerDraw = False
-          object CoverImage: TAudioCoverImage
-            AlignWithMargins = True
-            Left = 6
-            Top = 6
-            Width = 88
-            Height = 88
-            Margins.Left = 4
-            Margins.Top = 4
-            Margins.Right = 4
-            Margins.Bottom = 4
-            Align = alClient
-            Center = True
-            PopupMenu = Player_PopupMenu
-            Proportional = True
-            Stretch = True
-            OnDblClick = CoverImageDblClick
-            OnMouseDown = ImgDetailCoverMouseDown
-            OnMouseMove = ImgDetailCoverMouseMove
-            OnShowHint = CoverImageShowHint
-            OnDrawHint = CoverImageDrawHint
-            OnGetHintSize = CoverImageGetHintSize
-            ExplicitLeft = 7
-          end
+          Center = True
+          PopupMenu = Player_PopupMenu
+          Proportional = True
+          Stretch = True
+          OnDblClick = CoverImageDblClick
+          OnMouseDown = ImgDetailCoverMouseDown
+          OnMouseMove = ImgDetailCoverMouseMove
+          OnShowHint = CoverImageShowHint
+          OnDrawHint = CoverImageDrawHint
+          OnGetHintSize = CoverImageGetHintSize
+          ExplicitLeft = 144
         end
         object OutputControlPanel: TNempPanel
           Tag = 6
@@ -176,8 +158,8 @@ object Nemp_MainForm: TNemp_MainForm
           end
           object TabBtn_Headset: TSkinButton
             Tag = 5
-            Left = 8
-            Top = 38
+            Left = 10
+            Top = 14
             Width = 24
             Height = 24
             Hint = 'Show headset controls'
@@ -205,16 +187,16 @@ object Nemp_MainForm: TNemp_MainForm
         end
         object PlayerControlPanel: TNempPanel
           Tag = 5
-          Left = 140
+          Left = 136
           Top = 0
-          Width = 936
+          Width = 940
           Height = 100
           Align = alClient
           BevelInner = bvRaised
           BevelOuter = bvLowered
           DoubleBuffered = True
           ParentDoubleBuffered = False
-          TabOrder = 2
+          TabOrder = 1
           OnResize = NewPlayerPanelResize
           Ratio = 0
           DrawMode = dm_Windows
@@ -227,7 +209,7 @@ object Nemp_MainForm: TNemp_MainForm
             Tag = 5
             Left = 2
             Top = 2
-            Width = 932
+            Width = 936
             Height = 24
             Margins.Left = 1
             Margins.Top = 1
@@ -246,7 +228,7 @@ object Nemp_MainForm: TNemp_MainForm
             OwnerDraw = False
             object viBirthdayTimer: TVirtualImage
               AlignWithMargins = True
-              Left = 855
+              Left = 859
               Top = 4
               Width = 16
               Height = 16
@@ -267,7 +249,7 @@ object Nemp_MainForm: TNemp_MainForm
             end
             object viWebServer: TVirtualImage
               AlignWithMargins = True
-              Left = 755
+              Left = 759
               Top = 4
               Width = 16
               Height = 16
@@ -288,7 +270,7 @@ object Nemp_MainForm: TNemp_MainForm
             end
             object viWalkman: TVirtualImage
               AlignWithMargins = True
-              Left = 775
+              Left = 779
               Top = 4
               Width = 16
               Height = 16
@@ -309,7 +291,7 @@ object Nemp_MainForm: TNemp_MainForm
             end
             object viSleepTimer: TVirtualImage
               AlignWithMargins = True
-              Left = 795
+              Left = 799
               Top = 4
               Width = 16
               Height = 16
@@ -328,7 +310,7 @@ object Nemp_MainForm: TNemp_MainForm
             end
             object viLastFM: TVirtualImage
               AlignWithMargins = True
-              Left = 815
+              Left = 819
               Top = 4
               Width = 16
               Height = 16
@@ -349,7 +331,7 @@ object Nemp_MainForm: TNemp_MainForm
             end
             object viWinamp: TVirtualImage
               AlignWithMargins = True
-              Left = 835
+              Left = 839
               Top = 4
               Width = 16
               Height = 16
@@ -379,7 +361,7 @@ object Nemp_MainForm: TNemp_MainForm
               Margins.Right = 4
               Margins.Bottom = 4
               Align = alLeft
-              DoubleBuffered = False
+              DoubleBuffered = True
               DoubleBufferedMode = dbmRequested
               DrawMode = dm_Windows
               Images = vilIconsWindows
@@ -400,7 +382,7 @@ object Nemp_MainForm: TNemp_MainForm
             object pnlSysMain: TNempPanel
               Tag = 5
               AlignWithMargins = True
-              Left = 883
+              Left = 887
               Top = 0
               Width = 45
               Height = 24
@@ -492,7 +474,7 @@ object Nemp_MainForm: TNemp_MainForm
               AlignWithMargins = True
               Left = 92
               Top = 0
-              Width = 659
+              Width = 663
               Height = 24
               Margins.Left = 0
               Margins.Top = 0
@@ -514,7 +496,7 @@ object Nemp_MainForm: TNemp_MainForm
                 Left = 4
                 Top = 4
                 Width = 12
-                Height = 16
+                Height = 13
                 Margins.Left = 4
                 Margins.Top = 4
                 Margins.Right = 4
@@ -524,35 +506,32 @@ object Nemp_MainForm: TNemp_MainForm
                 ShowAccelChar = False
                 StyleElements = [seClient, seBorder]
                 OnDblClick = PlayerArtistLabelDblClick
-                ExplicitHeight = 13
               end
               object PlayerTitleLabel: TLabel
                 AlignWithMargins = True
                 Left = 28
                 Top = 4
                 Width = 12
-                Height = 16
+                Height = 13
                 Margins.Left = 4
                 Margins.Top = 4
                 Margins.Right = 4
                 Margins.Bottom = 4
                 Align = alLeft
                 Caption = '...'
-                ExplicitHeight = 13
               end
               object LabelArtistTitleSeparator: TLabel
                 AlignWithMargins = True
                 Left = 20
                 Top = 4
                 Width = 4
-                Height = 16
+                Height = 13
                 Margins.Left = 0
                 Margins.Top = 4
                 Margins.Right = 0
                 Margins.Bottom = 4
                 Align = alLeft
                 Caption = '-'
-                ExplicitHeight = 13
               end
             end
           end
@@ -560,7 +539,7 @@ object Nemp_MainForm: TNemp_MainForm
             Tag = 5
             Left = 2
             Top = 26
-            Width = 932
+            Width = 936
             Height = 40
             Margins.Right = 4
             Align = alClient
@@ -794,7 +773,7 @@ object Nemp_MainForm: TNemp_MainForm
             end
             object NempSpectrum: TNempSpectrum
               AlignWithMargins = True
-              Left = 804
+              Left = 808
               Top = 4
               Width = 120
               Height = 32
@@ -857,7 +836,7 @@ object Nemp_MainForm: TNemp_MainForm
             AlignWithMargins = True
             Left = 2
             Top = 66
-            Width = 932
+            Width = 936
             Height = 28
             Margins.Left = 0
             Margins.Top = 0
@@ -896,7 +875,7 @@ object Nemp_MainForm: TNemp_MainForm
             end
             object viVolume: TVirtualImage
               AlignWithMargins = True
-              Left = 784
+              Left = 788
               Top = 6
               Width = 16
               Height = 16
@@ -917,7 +896,7 @@ object Nemp_MainForm: TNemp_MainForm
               AlignWithMargins = True
               Left = 38
               Top = 0
-              Width = 742
+              Width = 746
               Height = 28
               Margins.Left = 0
               Margins.Top = 0
@@ -1011,7 +990,7 @@ object Nemp_MainForm: TNemp_MainForm
             end
             object rbVolume: TProgressRangeBar
               AlignWithMargins = True
-              Left = 800
+              Left = 804
               Top = 6
               Width = 128
               Height = 16
@@ -1285,9 +1264,7 @@ object Nemp_MainForm: TNemp_MainForm
             Transparent = True
             StyleElements = [seClient, seBorder]
             ExplicitLeft = 6
-            ExplicitTop = 7
-            ExplicitWidth = 43
-            ExplicitHeight = 13
+            ExplicitTop = 6
           end
           object pnlSysPlaylist: TNempPanel
             Tag = 1
@@ -1361,9 +1338,10 @@ object Nemp_MainForm: TNemp_MainForm
             Images = viTabButtons
             ParentDoubleBuffered = False
             ParentShowHint = False
+            PopupMenu = PlayListPOPUP
             ShowHint = True
             TabOrder = 0
-            OnClick = TabPanelPlaylistClick
+            OnClick = OpenButtonPopupByClick
             ImageIndex = 17
             ImageName = 'TabBtnNemp'
             BackgroundIndex = 0
@@ -1385,8 +1363,9 @@ object Nemp_MainForm: TNemp_MainForm
             DrawMode = dm_Windows
             Images = viTabButtons
             ParentDoubleBuffered = False
+            PopupMenu = PlaylistManagerPopup
             TabOrder = 1
-            OnClick = TabBtn_FavoritesClick
+            OnClick = OpenButtonPopupByClick
             ImageIndex = 9
             ImageName = 'TabBtnFavorite'
             BackgroundIndex = 0
@@ -1451,7 +1430,6 @@ object Nemp_MainForm: TNemp_MainForm
           Width = 4
           Height = 202
           ResizeStyle = rsUpdate
-          StyleElements = [seFont, seBorder]
           OnCanResize = SplitterFileOverviewCanResize
           OnMoved = SplitterFileOverviewMoved
           ExplicitLeft = 250
@@ -1694,7 +1672,7 @@ object Nemp_MainForm: TNemp_MainForm
             Width = 80
             Height = 16
             Hint = 'Click to change rating'
-            DoubleBuffered = False
+            DoubleBuffered = True
             DoubleBufferedMode = dbmRequested
             DrawMode = dm_Windows
             Images = vilIconsWindows
@@ -1744,7 +1722,6 @@ object Nemp_MainForm: TNemp_MainForm
           Align = alClient
           BevelInner = bvRaised
           BevelOuter = bvLowered
-          PopupMenu = Medialist_View_PopupMenu
           TabOrder = 0
           StyleElements = [seClient, seBorder]
           Ratio = 0
@@ -1839,7 +1816,6 @@ object Nemp_MainForm: TNemp_MainForm
             Images = viTabButtons
             ParentDoubleBuffered = False
             ParentShowHint = False
-            PopupMenu = Player_PopupMenu
             ShowHint = True
             TabOrder = 0
             OnClick = PlayerTabsClick
@@ -1867,7 +1843,6 @@ object Nemp_MainForm: TNemp_MainForm
             Images = viTabButtons
             ParentDoubleBuffered = False
             ParentShowHint = False
-            PopupMenu = Player_PopupMenu
             ShowHint = True
             TabOrder = 1
             OnClick = TabBtn_SummaryLockClick
@@ -2070,9 +2045,10 @@ object Nemp_MainForm: TNemp_MainForm
             Images = viTabButtons
             ParentDoubleBuffered = False
             ParentShowHint = False
+            PopupMenu = Medialist_View_PopupMenu
             ShowHint = True
             TabOrder = 0
-            OnClick = TabPanelMedienlisteClick
+            OnClick = OpenButtonPopupByClick
             ImageIndex = 17
             ImageName = 'TabBtnNemp'
             BackgroundIndex = 0
@@ -2109,7 +2085,6 @@ object Nemp_MainForm: TNemp_MainForm
           Top = 2
           Width = 549
           Height = 113
-          AccessibleName = 'Harmonic key'
           Align = alClient
           BevelInner = bvNone
           BevelOuter = bvNone
@@ -2131,6 +2106,7 @@ object Nemp_MainForm: TNemp_MainForm
           Header.Height = 21
           Header.MaxHeight = 21
           Header.Options = [hoColumnResize, hoDblClickResize, hoDrag, hoRestrictDrag, hoShowSortGlyphs, hoVisible]
+          Header.PopupMenu = VST_ColumnPopup
           Header.SortColumn = 0
           HintMode = hmHint
           Images = vilIconsWindows
@@ -2324,6 +2300,7 @@ object Nemp_MainForm: TNemp_MainForm
       BevelOuter = bvNone
       TabOrder = 4
       OnMouseDown = TreePanelMouseDown
+      OnResize = GRPBOXArtistsAlbenResize
       Ratio = 0
       DrawMode = dm_Windows
       DrawFrame = False
@@ -2521,7 +2498,7 @@ object Nemp_MainForm: TNemp_MainForm
             PopupMenu = Medialist_Collection_PopupMenu
             ShowHint = True
             TabOrder = 0
-            OnClick = TabBtn_Preselection0Click
+            OnClick = OpenButtonPopupByClick
             ImageIndex = 17
             ImageName = 'TabBtnNemp'
             BackgroundIndex = 0
@@ -2585,7 +2562,6 @@ object Nemp_MainForm: TNemp_MainForm
           Cursor = crVSplit
           Align = alTop
           ResizeStyle = rsUpdate
-          StyleElements = [seFont, seBorder]
           OnMoved = SplitterBrowseMoved
           ExplicitLeft = 4
           ExplicitTop = 75
@@ -2613,7 +2589,7 @@ object Nemp_MainForm: TNemp_MainForm
           Font.Style = []
           Header.AutoSizeIndex = 0
           Header.Background = clWindow
-          Header.Height = 21
+          Header.Height = 20
           Header.MaxHeight = 21
           Header.Options = [hoAutoResize, hoDrag, hoVisible]
           IncrementalSearch = isAll
@@ -2929,7 +2905,7 @@ object Nemp_MainForm: TNemp_MainForm
             PopupMenu = Medialist_Collection_PopupMenu
             ShowHint = True
             TabOrder = 0
-            OnClick = TabBtn_Preselection0Click
+            OnClick = OpenButtonPopupByClick
             ImageIndex = 17
             ImageName = 'TabBtnNemp'
             BackgroundIndex = 0
@@ -3141,7 +3117,7 @@ object Nemp_MainForm: TNemp_MainForm
             ShowHint = True
             TabOrder = 0
             TabStop = False
-            OnClick = TabBtnCoverCategoryClick
+            OnClick = OpenButtonPopupByClick
             ImageIndex = 5
             ImageName = 'TabBtnCategory'
             BackgroundIndex = 0
@@ -3369,7 +3345,7 @@ object Nemp_MainForm: TNemp_MainForm
             PopupMenu = Medialist_Collection_PopupMenu
             ShowHint = True
             TabOrder = 0
-            OnClick = TabBtn_Preselection0Click
+            OnClick = OpenButtonPopupByClick
             ImageIndex = 17
             ImageName = 'TabBtnNemp'
             BackgroundIndex = 0
@@ -3448,7 +3424,7 @@ object Nemp_MainForm: TNemp_MainForm
           ShowHint = True
           TabOrder = 0
           TabStop = False
-          OnClick = TabBtnCoverCategoryClick
+          OnClick = OpenButtonPopupByClick
           ImageIndex = 5
           ImageName = 'TabBtnCategory'
           BackgroundIndex = 0
@@ -3959,8 +3935,8 @@ object Nemp_MainForm: TNemp_MainForm
     Enabled = False
     Interval = 300000
     OnTimer = AutoSavePlaylistTimerTimer
-    Left = 848
-    Top = 56
+    Left = 960
+    Top = 104
   end
   object SleepTimer: TTimer
     Enabled = False
@@ -3986,8 +3962,8 @@ object Nemp_MainForm: TNemp_MainForm
   end
   object PlaylistDateienOpenDialog: TOpenDialog
     Options = [ofHideReadOnly, ofAllowMultiSelect, ofEnableSizing]
-    Left = 784
-    Top = 8
+    Left = 728
+    Top = 48
   end
   object OpenDialog1: TOpenDialog
     DefaultExt = 'gmp'
@@ -4004,8 +3980,8 @@ object Nemp_MainForm: TNemp_MainForm
     FilterIndex = 2
     Options = [ofOverwritePrompt, ofHideReadOnly, ofEnableSizing]
     OnTypeChange = PlayListSaveDialogTypeChange
-    Left = 909
-    Top = 8
+    Left = 941
+    Top = 24
   end
   object SaveDialog1: TSaveDialog
     DefaultExt = 'gmp'
@@ -4156,9 +4132,7 @@ object Nemp_MainForm: TNemp_MainForm
       Caption = '-'
     end
     object PM_ML_HideSelected: TMenuItem
-      Caption = 'Hide selected files'
-      ShortCut = 46
-      OnClick = PM_ML_HideSelectedClick
+      Action = ActionFileHideSelected
     end
     object PM_ML_DeleteSelected: TMenuItem
       Caption = 'Remove selected files'
@@ -4343,9 +4317,8 @@ object Nemp_MainForm: TNemp_MainForm
       ShortCut = 24643
     end
     object PM_ML_PasteFromClipboard: TMenuItem
-      Caption = 'Paste from clipboard'
-      ShortCut = 16470
-      OnClick = PM_ML_PasteFromClipboardClick
+      Tag = 100
+      Action = ActionPasteFromClipboard
     end
     object PM_ML_Extended: TMenuItem
       Caption = 'Extended'
@@ -4648,9 +4621,7 @@ object Nemp_MainForm: TNemp_MainForm
       ShortCut = 24643
     end
     object PM_PL_ExtendedPasteFromClipboard: TMenuItem
-      Caption = 'Paste from clipboard'
-      ShortCut = 16470
-      OnClick = PM_ML_PasteFromClipboardClick
+      Action = ActionPasteFromClipboard
     end
     object PM_PL_CopyPlaylistToUSB: TMenuItem
       Action = ActionPlaylistCopyFilesToUSB
@@ -4999,6 +4970,15 @@ object Nemp_MainForm: TNemp_MainForm
     OnPopup = VST_ColumnPopupPopup
     Left = 241
     Top = 388
+    object N46: TMenuItem
+      Caption = '-'
+    end
+    object Resetcolumnwidths1: TMenuItem
+      Action = actResetMediaListColumnWidths
+    end
+    object Resetcolumns1: TMenuItem
+      Action = actResetMediaListColumns
+    end
   end
   object PopupPlayPause: TPopupMenu
     Images = vilIconsWindows
@@ -5495,6 +5475,7 @@ object Nemp_MainForm: TNemp_MainForm
     Top = 456
   end
   object PopupRepeatAB: TPopupMenu
+    OnPopup = PopupRepeatABPopup
     Left = 430
     Top = 514
     object PM_SetA: TMenuItem
@@ -6046,8 +6027,8 @@ object Nemp_MainForm: TNemp_MainForm
   object Medialist_Browse_Categories_PopupMenu: TPopupMenu
     Images = vilIconsWindows
     OnPopup = Medialist_Browse_Categories_PopupMenuPopup
-    Left = 281
-    Top = 174
+    Left = 337
+    Top = 182
   end
   object ActionListMain: TActionList
     Images = vilIconsWindows
@@ -6319,6 +6300,7 @@ object Nemp_MainForm: TNemp_MainForm
       Caption = 'Remove selected'
       ShortCut = 46
       OnExecute = ActionPlaylistRemoveSelectedExecute
+      OnUpdate = ActionsWithCopyPasteShortcutsUpdate
     end
     object ActionPlaylistClear: TAction
       Category = 'Playlist'
@@ -6382,6 +6364,7 @@ object Nemp_MainForm: TNemp_MainForm
       Caption = 'Copy selected files to clipboard'
       ShortCut = 16451
       OnExecute = ActionFilesCopyToClipboardExecute
+      OnUpdate = ActionsWithCopyPasteShortcutsUpdate
     end
     object ActionFileShowInExplorer: TAction
       Category = 'AudioFiles'
@@ -6401,6 +6384,30 @@ object Nemp_MainForm: TNemp_MainForm
       Caption = 'Close'
       Hint = 'Close window'
       OnExecute = ActionCloseSubFormExecute
+    end
+    object ActionPasteFromClipboard: TAction
+      Category = 'AudioFiles'
+      Caption = 'Paste from clipboard'
+      ShortCut = 16470
+      OnExecute = ActionPasteFromClipboardExecute
+      OnUpdate = ActionsWithCopyPasteShortcutsUpdate
+    end
+    object ActionFileHideSelected: TAction
+      Category = 'AudioFiles'
+      Caption = 'Hide selected files'
+      ShortCut = 46
+      OnExecute = ActionFileHideSelectedExecute
+      OnUpdate = ActionsWithCopyPasteShortcutsUpdate
+    end
+    object actResetMediaListColumns: TAction
+      Category = 'Layout'
+      Caption = 'Reset columns'
+      OnExecute = actResetMediaListColumnsExecute
+    end
+    object actResetMediaListColumnWidths: TAction
+      Category = 'Layout'
+      Caption = 'Reset column widths'
+      OnExecute = actResetMediaListColumnWidthsExecute
     end
   end
   object SplitWindowTimer: TTimer
@@ -6822,27 +6829,7 @@ object Nemp_MainForm: TNemp_MainForm
   end
   object vilIconsSkin: TVirtualImageList
     AutoFill = True
-    Images = <
-      item
-        CollectionIndex = 0
-        CollectionName = 'imgStarFull'
-        Name = 'imgStarFull'
-      end
-      item
-        CollectionIndex = 1
-        CollectionName = 'imgStarHalf'
-        Name = 'imgStarHalf'
-      end
-      item
-        CollectionIndex = 2
-        CollectionName = 'imgStarEmpty'
-        Name = 'imgStarEmpty'
-      end
-      item
-        CollectionIndex = 3
-        CollectionName = 'imgPlayCount'
-        Name = 'imgPlayCount'
-      end>
+    Images = <>
     ImageCollection = DataModuleGui.ICSkinIcons
     Left = 577
     Top = 457
@@ -7092,5 +7079,31 @@ object Nemp_MainForm: TNemp_MainForm
     Height = 128
     Left = 360
     Top = 248
+  end
+  object DefaultRatingPainter: TRatingPainter
+    Images = vilIconsWindows
+    StarFullIdx = 29
+    StarHalfIdx = 30
+    StarEmptyIdx = 28
+    CountIconIdx = 19
+    StarFullName = 'MenuStarFull'
+    StarHalfName = 'MenuStarHalf'
+    StarEmptyName = 'MenuStarEmpty'
+    CountIconName = 'MenuPlay'
+    Left = 608
+    Top = 264
+  end
+  object SkinRatingPainter: TRatingPainter
+    Images = vilIconsSkin
+    StarFullIdx = -1
+    StarHalfIdx = -1
+    StarEmptyIdx = -1
+    CountIconIdx = -1
+    StarFullName = 'MenuStarFull'
+    StarHalfName = 'MenuStarHalf'
+    StarEmptyName = 'MenuStarEmpty'
+    CountIconName = 'MenuPlay'
+    Left = 608
+    Top = 320
   end
 end

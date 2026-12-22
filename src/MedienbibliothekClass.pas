@@ -606,6 +606,8 @@ type
         function GetAudioFileWithFilename(const aFilename: UnicodeString; SourceList: TAudioFileList): TAudioFile; overload;
         function PlaylistFileExists(const aFilename: UnicodeString): Boolean;
 
+        function ValidAudioFile(aFilename: string; PlayerExtensions: TStringList): Boolean;
+
         // 2018: new helper method to set the BaseMarkerList properly
         procedure SetBaseMarkerList(aList: TAudioFileList);
 
@@ -3977,6 +3979,23 @@ begin
     result := Nil
   else
     result := SourceList[idx];
+end;
+
+function TMedienBibliothek.ValidAudioFile(aFilename: string; PlayerExtensions: TStringList): Boolean;
+var
+  extension: string;
+begin
+  extension := AnsiLowerCase(ExtractFileExt(aFilename));
+  if extension = '.cda' then
+    result := false
+  else begin
+    if IncludeAll then
+      // include any valid extension
+      result := PlayerExtensions.IndexOf(extension) > -1
+    else
+      // include files as given in the Bib.Filterstring
+      result := pos('*' + Extension, IncludeFilter) > 0;
+  end;
 end;
 
 // GenerateCoverListFromSearchResult

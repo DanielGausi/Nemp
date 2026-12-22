@@ -465,8 +465,6 @@ type
     ContainerPanelMedienBibDetails: TNempPanel;
     __MainContainerPanel: TNempContainerPanel;
     ControlContainer1: TNempPanel;
-    PlayerControlCoverPanel: TNempPanel;
-    CoverImage: TAudioCoverImage;
     OutputControlPanel: TNempPanel;
     TabBtn_Equalizer: TSkinButton;
     TabBtn_Headset: TSkinButton;
@@ -782,6 +780,16 @@ type
     viLastFM: TVirtualImage;
     viWinamp: TVirtualImage;
     viVolume: TVirtualImage;
+    ActionPasteFromClipboard: TAction;
+    ActionFileHideSelected: TAction;
+    CoverImage: TAudioCoverImage;
+    N46: TMenuItem;
+    actResetMediaListColumns: TAction;
+    actResetMediaListColumnWidths: TAction;
+    Resetcolumnwidths1: TMenuItem;
+    Resetcolumns1: TMenuItem;
+    DefaultRatingPainter: TRatingPainter;
+    SkinRatingPainter: TRatingPainter;
 
     procedure FormCreate(Sender: TObject);
 
@@ -792,8 +800,6 @@ type
     procedure ActivateDSPPlugin(Sender: TObject);
 
     Procedure AnzeigeSortMENUClick(Sender: TObject);
-
-    procedure PM_ML_HideSelectedClick(Sender: TObject);
 
     procedure ChangeCategory(aList: TAudioFileList);
     procedure HandleFiles(aList: TAudioFileList; how: integer);
@@ -833,7 +839,6 @@ type
     procedure VSTChange(Sender: TBaseVirtualTree; Node: PVirtualNode);
     procedure FormShow(Sender: TObject);
 
-    function ValidAudioFile(filename: UnicodeString; JustPlay: Boolean): boolean;
     function NempFileType(filename: UnicodeString): TNempFileType;
     // procedure PM_ML_GetLyricsClick(Sender: TObject);
 
@@ -896,8 +901,6 @@ type
     procedure PlaylistVSTAfterItemPaint(Sender: TBaseVirtualTree;
       TargetCanvas: TCanvas; Node: PVirtualNode; ItemRect: TRect);
     procedure StopMENUClick(Sender: TObject);
-
-    procedure PM_ML_PasteFromClipboardClick(Sender: TObject);
 
     procedure PlayListSaveDialogTypeChange(Sender: TObject);
     procedure PM_TNA_CloseClick(Sender: TObject);
@@ -964,8 +967,6 @@ type
       Shift: TShiftState; X, Y: Integer);
     procedure BtnCloseClick(Sender: TObject);
     procedure __BtnMinimizeClick(Sender: TObject);
-    // procedure BtnMenuClick(Sender: TObject);
-    procedure TabPanelMedienlisteClick(Sender: TObject);
     Function GenerateSleepHint: String;
     //procedure ResetShutDownCaptions;
     //procedure StundenClick(Sender: TObject);
@@ -977,6 +978,8 @@ type
     procedure LoadARecentPlaylist(Sender: TObject);
     Procedure OnRecentPlaylistsChange(Sender: TObject);
     procedure OnFavouritePlaylistsChange(Sender: TObject);
+
+    procedure GenerateRecenPlaylistSubmenu(aOwnerForm: TNempForm; aRootMenuItem: TMenuItem);
 
     Function GeneratePlaylistSTFilter: string;
     function GenerateMedienBibSTFilter: String;
@@ -998,6 +1001,7 @@ type
 
     procedure ShowProgress(aProgress: Double; aSeconds: Integer);
     procedure ReCheckAndSetProgressChangeGUIStatus;
+    procedure CheckSpectrumVisibilty;
     procedure ReInitPlayerVCL(GetCoverWasSuccessful: Boolean);
 
     procedure RefreshSpectrumHint(ShowDelayExplanation: Boolean);
@@ -1024,7 +1028,7 @@ type
       Shift: TShiftState; X, Y: Integer);
     procedure WindowsStandardClick(Sender: TObject);
     procedure PM_P_BirthdayOptionsClick(Sender: TObject);
-    procedure TabPanelPlaylistClick(Sender: TObject);
+    procedure OpenButtonPopupByClick(Sender: TObject);
     procedure PM_P_DirectoriesRecordingsClick(Sender: TObject);
     procedure PM_P_DirectoriesDataClick(Sender: TObject);
     procedure PlaylistPanelResize(Sender: TObject);
@@ -1048,7 +1052,7 @@ type
     procedure MM_H_CheckForUpdatesClick(Sender: TObject);
     procedure SlideBarButtonKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
-    procedure TabBtn_Preselection0Click(Sender: TObject);
+    //procedure TabBtn_Preselection0Click(Sender: TObject);
     procedure TabBtn_CoverMouseMove(Sender: TObject; Shift: TShiftState; X,
       Y: Integer);
     procedure PM_P_ScrobblerActivateClick(Sender: TObject);
@@ -1259,7 +1263,6 @@ type
     procedure ArtistsVSTDragAllowed(Sender: TBaseVirtualTree;
       Node: PVirtualNode; Column: TColumnIndex; var Allowed: Boolean);
     procedure PanelCoverBrowseDblClick(Sender: TObject);
-    procedure TabBtnCoverCategoryClick(Sender: TObject);
     procedure PM_ML_FilesPlayEnqueueClick(Sender: TObject);
     procedure PM_ML_ConfigureMedialibraryClick(Sender: TObject);
     procedure CategoryVSTDragOver(Sender: TBaseVirtualTree; Source: TObject;
@@ -1418,6 +1421,12 @@ type
     procedure NempTaskbarManagerWindowPreviewItemRequest(Sender: TObject;
       var Position: TPoint; PreviewBitmap: TBitmap);
     procedure ApplicationEvents1Minimize(Sender: TObject);
+    procedure ActionPasteFromClipboardExecute(Sender: TObject);
+    procedure ActionFileHideSelectedExecute(Sender: TObject);
+    procedure ActionsWithCopyPasteShortcutsUpdate(Sender: TObject);
+    procedure PopupRepeatABPopup(Sender: TObject);
+    procedure actResetMediaListColumnsExecute(Sender: TObject);
+    procedure actResetMediaListColumnWidthsExecute(Sender: TObject);
 
   private
     { Private declarations }
@@ -1545,8 +1554,12 @@ type
 
     AlphaBlendBMP: TBitmap;
 
-    DefaultRatingPainter: TRatingPainter;
-    SkinRatingPainter: TRatingPainter;
+    // DefaultRatingPainter: TRatingPainter;
+    // SkinRatingPainter: TRatingPainter;
+
+    MainVSTRatingPainter: TRatingPainter;         // just a reference, not created
+    PlaylistVSTHintRatingPainter: TRatingPainter; // just a reference, not created
+    MainVSTHintRatingPainter: TRatingPainter;     // just a reference, not created
 
 
     TagLabelList: TComponentList;
@@ -1580,7 +1593,7 @@ type
     function GetFocussedCollection: TAudioCollection;
     procedure ReFillBrowseTrees(RemarkOldNodes: LongBool);
     procedure ClearBrowseTrees;
-    procedure ReFillCategoryMenu;
+    //procedure ReFillCategoryMenu;
     procedure ReFillCategoryTree(RemarkOldNodes: LongBool);
     procedure RefreshCollectionTreeHeader(Source: TLibraryCategory);
     procedure FillCollectionTree(Source: TLibraryCategory; RemarkOldNodes: LongBool; OnlySearchResults: Boolean = False);
@@ -1613,7 +1626,10 @@ type
     procedure WMCopyData(var Msg: TWMCopyData); message WM_COPYDATA;
 
     procedure hotkey(var msg:Tmessage); message WM_HOTKEY;
-    procedure WMWindowPosChanging(var Message: TWMWINDOWPOSCHANGING); //message WM_WINDOWPOSCHANGING;
+    procedure WMWindowPosChanging(var Message: TWMWINDOWPOSCHANGING); message WM_WINDOWPOSCHANGING;
+
+    procedure WMGetMinMaxInfo(var Msg: TWMGetMinMaxInfo); message WM_GETMINMAXINFO;
+
     procedure WMExitSizeMove(var Message: TMessage); message WM_EXITSIZEMOVE;
     procedure WMQueryEndSession(var M: TWMQueryEndSession); message WM_QUERYENDSESSION;
     procedure WMEndSession(var M: TWMEndSession); message WM_ENDSESSION;
@@ -1740,9 +1756,9 @@ begin
     if not assigned(NempTaskbarManager) then
       ReCreateTaskbarManager(False);
 
-    Constraints.MinWidth := 0; //MAINFORM_MinWidth;
-    Constraints.MaxHeight := 0; //5000;
-    Constraints.MinHeight := 0; //MAINFORM_MinHeight;
+    //Constraints.MinWidth := 0; //MAINFORM_MinWidth;        12.26...????
+    //Constraints.MaxHeight := 0; //5000;                     12.26...????
+    //Constraints.MinHeight := 0; //MAINFORM_MinHeight;       12.26...????
 end;
 
 // Refresh the CurrentDir information on the ProgreessForms
@@ -2182,10 +2198,15 @@ begin
     NempPlaylist.PlaylistManager.OnRecentPlaylistChange    := OnRecentPlaylistsChange;
     NempPlaylist.PlaylistManager.OnFavouritePlaylistChange := OnFavouritePlaylistsChange;
 
-    DefaultRatingPainter := TRatingPainter.Create;
-    DefaultRatingPainter.Images := vilIconsWindows;
-    SkinRatingPainter := TRatingPainter.Create;
-    SkinRatingPainter.Images := vilIconsSkin;
+    // DefaultRatingPainter := TRatingPainter.Create;
+    // DefaultRatingPainter.Images := vilIconsWindows;
+    // SkinRatingPainter := TRatingPainter.Create;
+    // SkinRatingPainter.Images := vilIconsSkin;
+
+    MainVSTRatingPainter         := SkinRatingPainter;
+    // for rating dispaly on extended hints
+    PlaylistVSTHintRatingPainter := DefaultRatingPainter;
+    MainVSTHintRatingPainter     := DefaultRatingPainter;
 
     // Create Medialibrary
     MedienBib := TMedienBibliothek.Create(FOwnMessageHandler, PanelCoverBrowse.Handle);
@@ -2409,7 +2430,6 @@ begin
           FreeMem(PosAndSize,SizeOf(TWindowPlacement))
         end;
         NempOptions.MainFormMaximized := WindowState = wsMaximized;
-
         NempOptions.SaveSettings;
         // NempFormBuildOptions.SaveSettings;
         NempLayout.SaveSettings(NempOptions.AnzeigeMode = 0);
@@ -2420,7 +2440,7 @@ begin
           MedienlisteForm.SaveWindowPosition;
           PlaylistForm.SaveWindowPosition;
         end;
-        self.SaveWindowPosition(NempOptions.AnzeigeMode);
+        self.SaveWindowPosition(NempOptions.AnzeigeMode, NempPartyMode.ActiveScalingFactor);
 
         TDrivemanager.SaveSettings;
         NempDisplay.SaveSettings;
@@ -2432,7 +2452,7 @@ begin
 
         NempPartyMode.SaveSettings;
 
-        VSTColumns_SaveSettings(VST);
+        VSTColumns_SaveSettings(VST, NempPartyMode.ActiveScalingFactor);
 
         NempSettingsManager.LastExitOK := True;
         // finally save settings into the file on the disk
@@ -2482,8 +2502,8 @@ begin
         CoverDownloadThread.WaitFor;
         CoverDownloadThread.Free;
         MedienBib.Free;
-        DefaultRatingPainter.Free;
-        SkinRatingPainter.Free;
+        // DefaultRatingPainter.Free;
+        // SkinRatingPainter.Free;
         LanguageList.Free;
         NempUpdater.Free;
         FreeAndNil(ErrorLog);
@@ -2904,7 +2924,6 @@ begin
 end;
 
 procedure TNemp_MainForm.ProcessCommandline(filename: UnicodeString; StartPlay: Boolean; Enqueue: Boolean);
-var extension: string;
 begin
   // Über die Commandline kommen nur SAchen für die Playlist
   // Zumindest bisher (2.5d, für die nächste Version ist auch nichts anderes geplant)
@@ -2918,22 +2937,10 @@ begin
 
   // Verzeichnisse rekursiv durchsuchen lassen.
   // Start des Abspielens wird dort erledigt.
-  if (FileGetAttr(fileName) AND faDirectory) = faDirectory then
-  begin
-      if not Enqueue then
-      begin
-          if NempPlaylist.PlaylistManager.PreparePlaylistLoading(
-                      -2,
-                      NempPlaylist.Playlist,
-                      NempPlaylist.PlayingIndex,
-                      Round(NempPlaylist.PlayingTrackPos) )
-          then
-          begin
-              NempPlaylist.PlaylistManager.Reset;
-              NempPlaylist.ClearPlaylist;
-          end else
-              exit;
-      end;
+  if (FileGetAttr(fileName) AND faDirectory) <> faDirectory then
+    NempPlaylist.AddPotentiallyPlayableFile(filename, StartPlay, Enqueue)
+  else begin
+    if NempPlaylist.ReadyForNewFiles(Enqueue, True) then begin
       NempPlaylist.Status := 1;
       NempPlaylist.ResetInsertIndex;
       NempPlaylist.ST_Ordnerlist.Add(filename);
@@ -2945,55 +2952,10 @@ begin
           ProgressFormPlaylist.InitiateProcess(True, pa_SearchFilesForPlaylist);
           ST_Playlist.SearchFiles(NempPlaylist.ST_Ordnerlist[0]);
       end;
-  end
-  else
-  begin
-      extension := AnsiLowerCase(ExtractFileExt(filename));
-      if ValidAudioFile(filename, True) then
-        begin
-          // Parameter immer an die Playlist anhängen
-          If Not NempPlaylist.ProcessingBufferlist then
-          begin
-              NempPlaylist.BufferStringList.Add(filename);
-          end;
-          NempPlaylist.LastCommandWasPlay := Not Enqueue;
-        end // if valid AudioFile
-        else if (extension = '.m3u') or (extension = '.m3u8') or (extension = '.pls') or (extension = '.npl')
-                or (extension = '.asx') or (extension = '.wax') then
-            begin
-                // change (bugfix?) in version 4.14
-                // if multiple playlists are selected for "Play in Nemp": Play only one. Which one doesn't really matter
-                if not enqueue then
-                begin
-                    if NempPlaylist.PlaylistManager.PreparePlaylistLoading(
-                        -2,
-                        NempPlaylist.Playlist,
-                        NempPlaylist.PlayingIndex,
-                        Round(NempPlaylist.PlayingTrackPos) )
-                    then
-                    begin
-                        NempPlaylist.PlaylistManager.Reset;
-                        NempPlaylist.ClearPlaylist;
-                    end else
-                        exit;
-                end;
-                NempPlaylist.LoadFromFile(filename);
-                if Startplay then
-                begin
-                  NempPlaylist.InitPlayingFile;
-                end;
-            end
-            else
-                if (AnsiLowerCase(ExtractFileExt(filename))='.cue') then
-                begin
-                  NempPlaylist.LoadCueSheet(filename);
-                  if Startplay then
-                  begin
-                      NempPlaylist.InitPlayingFile;
-                  end;
-                end;
+    end;
   end;
-  // Timer wieder starten
+
+  // restart Timer
   ReallyDeletePlaylistTimer.Enabled := True;
 end;
 
@@ -3293,26 +3255,43 @@ begin
   if NempSkin.IsActive and NempSkin.UseAdvancedSkin and NempOptions.GlobalUseAdvancedSkin then begin
     // we have a skin active, that also affects other forms
     DefaultRatingPainter.Images := vilIconsSkin;
-    SkinRatingPainter.Images := vilIconsSkin;
-    viVolume.ImageCollection :=  DataModuleGui.ICSkinIcons;
+    PlaylistForm.DefaultRatingPainter.Images := PlaylistForm.vilIconsSkin;
+    MedienlisteForm.DefaultRatingPainter.Images := MedienlisteForm.vilIconsSkin;
 
+    SkinRatingPainter.Images := vilIconsSkin;
+    MedienlisteForm.SkinRatingPainter.Images := MedienlisteForm.vilIconsSkin;
+    viVolume.ImageCollection :=  DataModuleGui.ICSkinIcons;
   end else begin
     // the skin does NOT affects other forms
     DefaultRatingPainter.Images := vilIconsWindows;
+    PlaylistForm.DefaultRatingPainter.Images := PlaylistForm.vilIconsWindows;
+    MedienlisteForm.DefaultRatingPainter.Images := MedienlisteForm.vilIconsWindows;
 
     if NempSkin.IsActive then begin
       SkinRatingPainter.Images := vilIconsSkin;
+      MedienlisteForm.SkinRatingPainter.Images := MedienlisteForm.vilIconsSkin;
       viVolume.ImageCollection := DataModuleGui.ICSkinIcons;
     end
     else begin
       // if its not active, set the SkinIcons to the DefaultIcons as well
       SkinRatingPainter.Images := vilIconsWindows;
+      MedienlisteForm.SkinRatingPainter.Images := MedienlisteForm.vilIconsWindows;
       viVolume.ImageCollection := DataModuleGui.ICIcons;
     end;
   end;
 
+  MedienlisteForm.SkinRatingPainter.RefreshImageIndexes;
+
   BtnMainAudioFileRating.Images := SkinRatingPainter.Images;
-  BtnBibRating.Images := SkinRatingPainter.Images;
+  if NempOptions.Anzeigemode = 0 then
+    BtnBibRating.Images := SkinRatingPainter.Images
+  else begin
+    var tmpCmp: TComponent := ExtendedControlForm.FindComponent(SkinRatingPainter.Images.Name);
+    if tmpCmp is TCustomImageList then
+      BtnBibRating.Images := TCustomImageList(tmpCmp)
+
+    //SkinRatingPainter.Images
+  end;
 end;
 
 
@@ -3425,6 +3404,9 @@ begin
   viSleepTimer    .Enabled := ShowToolItems;
   viWebserver     .Enabled := ShowToolItems;
   viWinamp        .Enabled := ShowToolItems;
+
+  BtnMainAudioFileRating.AllowChangeRating := not Sender.DoBlockCurrentTitleRating;
+  BtnBibRating.AllowChangeRating := not Sender.DoBlockTreeEdit;
 
   // PartyMode Captions
   if Sender.Active then begin
@@ -3580,35 +3562,31 @@ begin
   FillTreeView(MedienBib.AnzeigeListe, oldAudioFile);
 end;
 
-procedure TNemp_MainForm.PM_ML_HideSelectedClick(Sender: TObject);
-var i:integer;
+
+procedure TNemp_MainForm.ActionFileHideSelectedExecute(Sender: TObject);
+var i: integer;
     SelectedMp3s: TNodeArray;
     NewSelectNode: PVirtualNode;
 begin
-
     SelectedMP3s := VST.GetSortedSelection(False);
     if length(SelectedMP3s) = 0 then exit;
-    
+
     VST.BeginUpdate;
     NewSelectNode := VST.GetNextSibling(Selectedmp3s[length(Selectedmp3s)-1]);
     if not Assigned(NewSelectNode) then
-        NewSelectNode := VST.GetPreviousSibling(Selectedmp3s[0]);
+      NewSelectNode := VST.GetPreviousSibling(Selectedmp3s[0]);
 
-    begin
-        for i:=0 to length(SelectedMP3s)-1 do
-            MedienBib.AnzeigeListe.Extract(VST.GetNodeData<TAudioFile>(SelectedMp3s[i]));
-        VST.DeleteSelectedNodes;
-    end;
+    for i:=0 to length(SelectedMP3s)-1 do
+      MedienBib.AnzeigeListe.Extract(VST.GetNodeData<TAudioFile>(SelectedMp3s[i]));
+    VST.DeleteSelectedNodes;
 
-    if assigned(NewSelectNode) then
-    begin
-        VST.Selected[NewSelectNode] := True;
-        VST.FocusedNode := NewSelectNode;
+    if assigned(NewSelectNode) then begin
+      VST.Selected[NewSelectNode] := True;
+      VST.FocusedNode := NewSelectNode;
     end;
 
     VST.EndUpdate;
 end;
-
 
 procedure TNemp_MainForm.PM_ML_RemoveSelectedPlaylistsClick(Sender: TObject);
 var FocussedAlbumNode, NewSelectNode: PVirtualNode;
@@ -4057,15 +4035,8 @@ end;
 procedure TNemp_MainForm.ActionPlaylistLoadExecute(Sender: TObject);
 var
   restart: boolean;
-  GoOn: Boolean;
 begin
-  GoOn := NempPlaylist.PlaylistManager.PreparePlaylistLoading(
-            -2,
-            NempPlaylist.Playlist,
-            NempPlaylist.PlayingIndex,
-            Round(NempPlaylist.PlayingTrackPos) );
-
-  if GoOn and PlayListOpenDialog.Execute then begin
+  if NempPlaylist.ReadyForNewFiles(False, False) and PlayListOpenDialog.Execute then begin
     restart := NempPlayer.Status = Player_ISPLAYING;
     NempPlaylist.PlaylistManager.Reset;
     NempPlaylist.ClearPlaylist;
@@ -4167,6 +4138,14 @@ begin
     PlaylistVST.FocusedNode := NewSelectNode;
   end;
   PlaylistVSTChange(PlaylistVST, Nil);
+end;
+
+procedure TNemp_MainForm.ActionsWithCopyPasteShortcutsUpdate(Sender: TObject);
+begin
+  if (Sender is TAction) then
+    TAction(Sender).Enabled := (not VST.IsEditing)
+      //and (Screen.ActiveForm = self)
+      and (not (ActiveControl is TCustomEdit));
 end;
 
 procedure TNemp_MainForm.ActionPlaylistCleanupExecute(Sender: TObject);
@@ -4482,6 +4461,52 @@ begin
     end;
     CopyFilesToClipboard(FileString);
   end;
+end;
+
+procedure TNemp_MainForm.ActionPasteFromClipboardExecute(Sender: TObject);
+var
+  f: THandle;
+  buffer: array [0..MAX_PATH] of WideChar;
+  i, numFiles: Integer;
+  newFilenames: TStringList;
+  aVST: TVirtualStringTree;
+begin
+  if not Clipboard.HasFormat(CF_HDROP) then
+    Exit;
+
+  // new simplified method, using existing method Handle_DropFilesFor<...>
+  newFilenames := TStringList.Create;
+  try
+    // Get Filenames (including Directories) from the Clipboard
+    Clipboard.Open;
+    try
+      f := Clipboard.GetAsHandle(CF_HDROP);
+      if f <> 0 then begin
+        numFiles := DragQueryFile(f, $FFFFFFFF, nil, 0);
+        for i := 0 to numfiles - 1 do begin
+          buffer[0] := #0;
+          DragQueryFile(f, i, buffer, SizeOf(buffer));
+          newFilenames.Add(buffer);
+        end;
+      end;
+    finally
+      Clipboard.Close;
+    end;
+
+    if assigned((Sender as TAction).ActionComponent) then begin
+      aVST := FileTreeByAction(Sender);
+      // Add Files/Directories to the Library or the Playlist
+      //if Sender = PM_PL_ExtendedPasteFromClipboard then
+      if aVST = PlaylistVST  then
+        Handle_DropFilesForPlaylist(newFilenames, False, PlaylistVST.FocusedNode, dmBelow, False)
+      else
+        Handle_DropFilesForLibrary(newFilenames, MedienBib.CurrentCategory, True);
+    end;
+
+  finally
+    newFilenames.Free;
+  end;
+
 end;
 
 procedure TNemp_MainForm.ActionFileShowInExplorerExecute(Sender: TObject);
@@ -4932,6 +4957,10 @@ begin
 
     MM_PL_Save           .Enabled := (NempPlaylist.Count > 0);
     MM_PL_SaveAsPlaylist .Enabled := (NempPlaylist.Count > 0);
+
+    //RootRecent := ownerForm.GetMenuItemByName('PM_PL_RecentPlaylists');
+    //if assigned(RootRecent) then
+    GenerateRecenPlaylistSubmenu(self, MM_PL_RecentPlaylists);
 end;
 
 procedure TNemp_MainForm.MM_OptionsClick(Sender: TObject);
@@ -4964,48 +4993,53 @@ procedure TNemp_MainForm.Medialist_Category_PopupMenuPopup(Sender: TObject);
 var
   PartyModeNotActive, LibraryIsIdle, FileCat, CatCanBeCleared: Boolean;
   lc: TLibraryCategory;
+  ownerForm: TNempForm;
 begin
+  if not (Sender is TPopupMenu) then
+      exit;
+  if not (TPopupMenu(Sender).Owner is TNempForm) then
+    exit;
+  ownerForm := TNempForm(TPopupMenu(Sender).Owner);
+
   PartyModeNotActive := NOT NempPartyMode.Active;
   LibraryIsIdle      := MedienBib.StatusBibUpdate = 0;
-
   if assigned(ArtistsVST.FocusedNode) then begin
     lc := ArtistsVST.GetNodeData<TLibraryCategory>(ArtistsVST.FocusedNode);
   end else
     lc := Nil;
-
   FileCat := assigned(lc) and (lc.CategoryType = ccFiles);
   CatCanBeCleared := LibraryIsIdle and PartyModeNotActive and FileCat and (not lc.IsDefault);
 
-  PM_ML_ConfigureMedialibraryCat.Enabled := LibraryIsIdle and PartyModeNotActive;
-  PM_ML_ClearCategory.Enabled := CatCanBeCleared and (lc.ItemCount > 0);
-
+  ownerForm.EnableMenuItem('PM_ML_ConfigureMedialibraryCat', LibraryIsIdle and PartyModeNotActive);
+  ownerForm.EnableMenuItem('PM_ML_ClearCategory', CatCanBeCleared and (lc.ItemCount > 0));
   if CatCanBeCleared then
-    PM_ML_ClearCategory.Caption := Format(MainForm_MenuCaptionsClearCollection, [lc.Caption])
+    ownerForm.SetMenuItemCaption('PM_ML_ClearCategory', Format(MainForm_MenuCaptionsClearCollection, [lc.Caption]))
   else
-    PM_ML_ClearCategory.Caption := MainForm_MenuCaptionsClearCollectionBlanko;
-
-  PM_ML_ShowPlaylistCategories.Checked := NempOrganizerSettings.ShowPlaylistCategories;
-  PM_ML_ShowWebradioCategory.Checked := NempOrganizerSettings.ShowWebradioCategory;
+    ownerForm.SetMenuItemCaption('PM_ML_ClearCategory', MainForm_MenuCaptionsClearCollectionBlanko);
+  ownerForm.SetMenuItemChecked('PM_ML_ShowPlaylistCategories', NempOrganizerSettings.ShowPlaylistCategories);
+  ownerForm.SetMenuItemChecked('PM_ML_ShowWebradioCategory', NempOrganizerSettings.ShowWebradioCategory);
 end;
 
 procedure TNemp_MainForm.Medialist_Collection_PopupMenuPopup(Sender: TObject);
-var //o: TComponent;
-    //PoppedAtAlbumVST,
-    LibraryNotBlockedByPartymode: Boolean; // PoppedAtArtistVST
-
-    //ArtistNode, AlbumNode: PVirtualNode;
-    canPlay, LibraryIsIdle: Boolean;
-
-    //tmpCaption: String;
-
-    aNode: PVirtualNode;
-    nLevel, i: Integer;
-    ac: TAudioCollection;
-    lc: TLibraryCategory;
-    acFile: TAudioFileCollection;
-    isAlbum, isDirectory, isSortable, isFavPlLC: Boolean;
-    levelCaption, enqueueCaption, CollectionCaption: String;
+var
+  LibraryNotBlockedByPartymode: Boolean; // PoppedAtArtistVST
+  canPlay, LibraryIsIdle: Boolean;
+  aNode: PVirtualNode;
+  nLevel, i: Integer;
+  ac: TAudioCollection;
+  lc: TLibraryCategory;
+  acFile: TAudioFileCollection;
+  isAlbum, isDirectory, isSortable, isFavPlLC: Boolean;
+  levelCaption, enqueueCaption, CollectionCaption: string;
+  ownerForm: TNempForm;
+  aSubMenuItem: TMenuItem;
 begin
+  if not (Sender is TPopupMenu) then
+    exit;
+  if not (TPopupMenu(Sender).Owner is TNempForm) then
+    exit;
+  ownerForm := TNempForm(TPopupMenu(Sender).Owner);
+
     // The (smaller) menu for the Browsing part (top left of the form)
     // ---------------------------------------------------------------
     LibraryIsIdle      := MedienBib.StatusBibUpdate = 0;
@@ -5049,13 +5083,12 @@ begin
           ccWebStations: enqueueCaption := Format(MainForm_MenuCaptionEnqueueWebradioCollection, [ac.SimpleCaption]);
         end;
     end;
-    PM_ML_EnqueueBrowse.Caption := enqueueCaption;
-
-    PM_ML_CollectionShowPlaylistInExplorer.Visible := LibraryNotBlockedByPartymode and assigned(ac) and (ac.CollectionClass = ccPlaylists);
+    ownerForm.SetMenuItemCaption('PM_ML_EnqueueBrowse', enqueueCaption);
+    ownerForm.SetMenuItemVisible('PM_ML_CollectionShowPlaylistInExplorer', LibraryNotBlockedByPartymode and assigned(ac) and (ac.CollectionClass = ccPlaylists));
 
     isSortable := assigned(lc) and (MedienBib.BrowseMode <> 2);
-    PM_ML_SortLayerBy.Visible := isSortable and (lc.CategoryType = ccFiles);
-    PM_ML_SortPlaylistsBy.Visible := isSortable and (lc.CategoryType = ccPlaylists);
+    ownerForm.SetMenuItemVisible('PM_ML_SortLayerBy', isSortable and (lc.CategoryType = ccFiles));
+    ownerForm.SetMenuItemVisible('PM_ML_SortPlaylistsBy', isSortable and (lc.CategoryType = ccPlaylists));
 
     // Menus "Sort Layer/Collection by"
     if assigned(ac) and (ac is TAudioFileCollection) and (nLevel >= 0) and (MedienBib.BrowseMode <> 2) then begin
@@ -5078,20 +5111,22 @@ begin
       isDirectory := acFile.ChildContent = ccDirectory;
 
       case acFile.Root.SpecialContent of
-        scRegular: PM_ML_SortLayerBy.Caption := Format(MainForm_MenuCaptionsSortLayerBy, [levelCaption]);
-        scDirectory: PM_ML_SortLayerBy.Caption :=  MainForm_MenuCaptionsSortDirectoriesBy;
-        scTagCloud: PM_ML_SortLayerBy.Caption :=  MainForm_MenuCaptionsSortTagCloudBy;
+        scRegular   : ownerForm.SetMenuItemCaption('PM_ML_SortLayerBy', Format(MainForm_MenuCaptionsSortLayerBy, [levelCaption]));
+        scDirectory : ownerForm.SetMenuItemCaption('PM_ML_SortLayerBy', MainForm_MenuCaptionsSortDirectoriesBy);
+        scTagCloud  : ownerForm.SetMenuItemCaption('PM_ML_SortLayerBy', MainForm_MenuCaptionsSortTagCloudBy);
       end;
       // PM_ML_SortLayerBy.Visible := True;
 
-      for i := 0 to PM_ML_SortLayerBy.Count - 1 do
-        PM_ML_SortLayerBy.Items[i].Checked := acFile.ChildSorting = teCollectionSorting(PM_ML_SortLayerBy.Items[i].Tag);
+      aSubMenuItem := ownerForm.GetMenuItemByName('PM_ML_SortLayerBy');
+      if assigned(aSubMenuItem) then
+        for i := 0 to aSubMenuItem.Count - 1 do
+          aSubMenuItem.Items[i].Checked := acFile.ChildSorting = teCollectionSorting(aSubMenuItem.Items[i].Tag);
       // two special cases:
-      PM_ML_SortLayerByArtistAlbum.Checked := (acFile.ChildSorting = csArtist) and (acFile.SecondaryChildSorting = csAlbum);
-      PM_ML_SortLayerByArtistReleaseYear.Checked := (acFile.ChildSorting = csArtist) and (acFile.SecondaryChildSorting = csYear);
+      ownerForm.SetMenuItemChecked('PM_ML_SortLayerByArtistAlbum', (acFile.ChildSorting = csArtist) and (acFile.SecondaryChildSorting = csAlbum));
+      ownerForm.SetMenuItemChecked('PM_ML_SortLayerByArtistReleaseYear', (acFile.ChildSorting = csArtist) and (acFile.SecondaryChildSorting = csYear));
 
-      PM_ML_SortLayerAscending.Checked := acFile.ChildSortDirection = sd_Ascending;
-      PM_ML_SortLayerDescending.Checked := acFile.ChildSortDirection = sd_Descending;
+      ownerForm.SetMenuItemChecked('PM_ML_SortLayerAscending', acFile.ChildSortDirection = sd_Ascending);
+      ownerForm.SetMenuItemChecked('PM_ML_SortLayerDescending', acFile.ChildSortDirection = sd_Descending);
 
       {PM_ML_SortLayerByAlbum.Checked := acFile.SubCollectionSorting = teCollectionSorting(PM_ML_SortLayerByAlbum.Tag);
       PM_ML_SortLayerByArtistAlbum.Checked := acFile.SubCollectionSorting = teCollectionSorting(PM_ML_SortLayerByArtistAlbum.Tag);
@@ -5103,13 +5138,13 @@ begin
       }
 
       // Submenu for "sort layer by"
-      PM_ML_SortLayerByAlbum.Visible := isAlbum;
-      PM_ML_SortLayerByArtistAlbum.Visible := isAlbum;
-      PM_ML_SortLayerByArtistReleaseYear.Visible := isAlbum;
-      PM_ML_SortLayerByReleaseYear.Visible := isAlbum;
-      PM_ML_SortLayerByFileAge.Visible := isAlbum;
-      PM_ML_SortLayerByGenre.Visible := isAlbum;
-      PM_ML_SortLayerByDirectory.Visible := isAlbum or isDirectory;
+      ownerForm.SetMenuItemVisible('PM_ML_SortLayerByAlbum', isAlbum);
+      ownerForm.SetMenuItemVisible('PM_ML_SortLayerByArtistAlbum', isAlbum);
+      ownerForm.SetMenuItemVisible('PM_ML_SortLayerByArtistReleaseYear', isAlbum);
+      ownerForm.SetMenuItemVisible('PM_ML_SortLayerByReleaseYear', isAlbum);
+      ownerForm.SetMenuItemVisible('PM_ML_SortLayerByFileAge', isAlbum);
+      ownerForm.SetMenuItemVisible('PM_ML_SortLayerByGenre', isAlbum);
+      ownerForm.SetMenuItemVisible('PM_ML_SortLayerByDirectory', isAlbum or isDirectory);
       (*
       // Submenu for "Sort Collection by"
       PM_ML_SortCollectionBy.Caption := Format(MainForm_MenuCaptionsSortCollectionBy, [CollectionCaption]);
@@ -5129,17 +5164,20 @@ begin
     //end;
 
     if assigned(ac) and (ac is TAudioPlaylistCollection) and (MedienBib.BrowseMode <> 2) then begin
-      for i := 0 to self.PM_ML_SortPlaylistsBy.Count - 1 do
-        PM_ML_SortPlaylistsBy.Items[i].Checked := NempOrganizerSettings.PlaylistSorting = tePlaylistCollectionSorting(PM_ML_SortPlaylistsBy.Items[i].Tag);
-      PM_ML_SortPlaylistsAscending.Checked := NempOrganizerSettings.PlaylistSortDirection = sd_Ascending;
-      PM_ML_SortPlaylistsDescending.Checked := NempOrganizerSettings.PlaylistSortDirection = sd_Descending;
+      aSubMenuItem := ownerForm.GetMenuItemByName('PM_ML_SortPlaylistsBy');
+      if assigned(aSubMenuItem) then
+        for i := 0 to aSubMenuItem.Count - 1 do
+          aSubMenuItem.Items[i].Checked := NempOrganizerSettings.PlaylistSorting = tePlaylistCollectionSorting(aSubMenuItem.Items[i].Tag);
+
+      ownerForm.SetMenuItemChecked('PM_ML_SortPlaylistsAscending', NempOrganizerSettings.PlaylistSortDirection = sd_Ascending);
+      ownerForm.SetMenuItemChecked('PM_ML_SortPlaylistsDescending', NempOrganizerSettings.PlaylistSortDirection = sd_Descending);
     end;
 
     // Show MenuItems for "Favorite Playlists", Actions will be the same as in PlaylistManager-Popup
     isFavPlLC := LC = MedienBib.FavoritePlaylistCategory;
-    PM_ML_SaveAsNewFavorite.Visible := isFavPlLC;
-    PM_ML_EditFavorites.Visible := isFavPlLC;
-    PM_ML_FavPlaylistSeparator.Visible := isFavPlLC;
+    ownerForm.SetMenuItemVisible('PM_ML_SaveAsNewFavorite', isFavPlLC);
+    ownerForm.SetMenuItemVisible('PM_ML_EditFavorites', isFavPlLC);
+    ownerForm.SetMenuItemVisible('PM_ML_FavPlaylistSeparator', isFavPlLC);
 
     if assigned(ac) then begin
       PM_ML_ChangeCategory.Enabled := LibraryIsIdle AND LibraryNotBlockedByPartymode
@@ -5159,49 +5197,55 @@ begin
     end
     else begin
       canPlay := False;
-      PM_ML_ChangeCategory.Enabled := False;
-      PM_ML_RemoveFromCategory.Enabled := False;
+      ownerForm.EnableMenuItem('PM_ML_ChangeCategory', False);
+      ownerForm.EnableMenuItem('PM_ML_RemoveFromCategory', False);
     end;
 
-    PM_ML_PlayBrowse    .Enabled := canPlay AND LibraryNotBlockedByPartymode;
-    PM_ML_EnqueueBrowse .Enabled := canPlay;
-    PM_ML_PlayNextBrowse.Enabled := canPlay;
+    ownerForm.EnableMenuItem('PM_ML_PlayBrowse', canPlay AND LibraryNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_ML_EnqueueBrowse', canPlay);
+    ownerForm.EnableMenuItem('PM_ML_PlayNextBrowse', canPlay);
 
     // SearchDirectory, MediaLibrary->, Webradio stations:
     // That WAS blocked through MediaLibray-Update-Logic before
     // changed to OnPopup (2019)
-    PM_ML_SortLayerBy.Enabled := LibraryIsIdle;
-    PM_ML_ConfigureMedialibrary.Enabled := LibraryIsIdle and LibraryNotBlockedByPartymode;
-
+    ownerForm.EnableMenuItem('PM_ML_SortLayerBy', LibraryIsIdle);
+    ownerForm.EnableMenuItem('PM_ML_ConfigureMedialibrary', LibraryIsIdle and LibraryNotBlockedByPartymode);
 
     ActionLibraryAddDirectory.Enabled := LibraryIsIdle AND LibraryNotBlockedByPartymode;
     ActionLibraryAddDirectoryCurrentCategory.Enabled := LibraryIsIdle AND LibraryNotBlockedByPartymode
                       AND assigned(MedienBib.CurrentCategory) and (MedienBib.CurrentCategory is TLibraryFileCategory);
 
-    PM_ML_Medialibrary   .Enabled := LibraryIsIdle AND LibraryNotBlockedByPartymode;
-        PM_ML_MedialibraryLoad             .Enabled := LibraryIsIdle AND LibraryNotBlockedByPartymode;
-        PM_ML_MedialibrarySave             .Enabled := LibraryIsIdle AND LibraryNotBlockedByPartymode;
-        PM_ML_MedialibraryExport           .Enabled := LibraryIsIdle AND LibraryNotBlockedByPartymode;
-        PM_ML_MedialibraryDelete           .Enabled := LibraryIsIdle AND LibraryNotBlockedByPartymode;
-        PM_ML_MedialibraryRefresh          .Enabled := LibraryIsIdle AND LibraryNotBlockedByPartymode;
-        PM_ML_MedialibraryDeleteNotExisting.Enabled := LibraryIsIdle AND LibraryNotBlockedByPartymode;
-        PM_ML_CloudEditor                  .Enabled := LibraryIsIdle AND LibraryNotBlockedByPartymode;
-    PM_ML_Webradio.Enabled := LibraryIsIdle AND LibraryNotBlockedByPartymode;
+    ownerForm.EnableMenuItem('PM_ML_Medialibrary', LibraryIsIdle AND LibraryNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_ML_MedialibraryLoad', LibraryIsIdle AND LibraryNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_ML_MedialibrarySave', LibraryIsIdle AND LibraryNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_ML_MedialibraryExport', LibraryIsIdle AND LibraryNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_ML_MedialibraryDelete', LibraryIsIdle AND LibraryNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_ML_MedialibraryRefresh', LibraryIsIdle AND LibraryNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_ML_MedialibraryDeleteNotExisting', LibraryIsIdle AND LibraryNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_ML_CloudEditor', LibraryIsIdle AND LibraryNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_ML_Webradio', LibraryIsIdle AND LibraryNotBlockedByPartymode);
 
-    PM_ML_RemoveSelectedPlaylists.Enabled := LibraryIsIdle
+    ownerForm.EnableMenuItem('PM_ML_RemoveSelectedPlaylists', LibraryIsIdle
                                   AND LibraryNotBlockedByPartymode
                                   and (MedienBib.CurrentCategory.CategoryType = ccPlaylists)
-                                  AND assigned(AlbenVST.FocusedNode);
+                                  AND assigned(AlbenVST.FocusedNode));
 
-    PM_ML_ResetTagCloudSeparator.Visible := MedienBib.BrowseMode = 2;
-    PM_ML_ResetTagCloud.Visible := MedienBib.BrowseMode = 2;
+    ownerForm.SetMenuItemVisible('PM_ML_ResetTagCloudSeparator', MedienBib.BrowseMode = 2);
+    ownerForm.SetMenuItemVisible('PM_ML_ResetTagCloud', MedienBib.BrowseMode = 2);
 end;
 
 procedure TNemp_MainForm.Medialist_View_PopupMenuPopup(Sender: TObject);
 var SelectedMp3s: TNodeArray;
     SomeFilesSelected: Boolean;
     LibraryIsIdle, LibraryNotCritical, LibraryNotBlockedByPartymode: Boolean;
+    ownerForm: TNempForm;
 begin
+  if not (Sender is TPopupMenu) then
+      exit;
+  if not (TPopupMenu(Sender).Owner is TNempForm) then
+    exit;
+  ownerForm := TNempForm(TPopupMenu(Sender).Owner);
+
     // the (bigger) menu for the viewing part (bottom of the form)
     // ---------------------------------------------------------------
     // MediaListPopupTag := 3;
@@ -5212,87 +5256,88 @@ begin
     LibraryNotCritical := MedienBib.StatusBibUpdate <= 1;
     LibraryNotBlockedByPartymode := NOT NempPartyMode.DoBlockBibOperations;
 
-    // Play-Buttons
-    PM_ML_Enqueue    .Enabled := SomeFilesSelected;
-    PM_ML_Play       .Enabled := SomeFilesSelected;
-    PM_ML_PlayNext   .Enabled := SomeFilesSelected;
-    PM_ML_PlayNow    .Enabled := SomeFilesSelected;
-    PM_ML_PlayHeadset.Enabled := SomeFilesSelected;
-    // Set default button
-    PM_ML_Play    .Default := NempPlaylist.DefaultAction = 1;
-    PM_ML_Enqueue .Default := NempPlaylist.DefaultAction = 0;
-    PM_ML_PlayNext.Default := NempPlaylist.DefaultAction = 2;
-    PM_ML_PlayNow .Default := NempPlaylist.DefaultAction = 3;
 
-    PM_ML_ApplyDefaultActionToWholeList.Checked := NempPlaylist.ApplyDefaultActionToWholeList;
+    // Play-Buttons
+    ownerform.EnableMenuItem('PM_ML_Enqueue', SomeFilesSelected);
+    ownerform.EnableMenuItem('PM_ML_Play', SomeFilesSelected);
+    ownerform.EnableMenuItem('PM_ML_PlayNext', SomeFilesSelected);
+    ownerform.EnableMenuItem('PM_ML_PlayNow', SomeFilesSelected);
+    ownerform.EnableMenuItem('PM_ML_PlayHeadset', SomeFilesSelected);
+    // Set default button
+
+    ownerForm.SetMenuItemDefault('PM_ML_Play', NempPlaylist.DefaultAction = 1);
+    ownerForm.SetMenuItemDefault('PM_ML_Enqueue', NempPlaylist.DefaultAction = 0);
+    ownerForm.SetMenuItemDefault('PM_ML_PlayNext', NempPlaylist.DefaultAction = 2);
+    ownerForm.SetMenuItemDefault('PM_ML_PlayNow', NempPlaylist.DefaultAction = 3);
+
+    ownerForm.SetMenuItemChecked('PM_ML_ApplyDefaultActionToWholeList', NempPlaylist.ApplyDefaultActionToWholeList);
 
     // Sorting
-    PM_ML_SortBy.Enabled := LibraryNotCritical;
+    ownerform.EnableMenuItem('PM_ML_SortBy', LibraryNotCritical);
 
     // Hide/remove
-    PM_ML_HideSelected  .Enabled := SomeFilesSelected;
-    PM_ML_DeleteSelected.Enabled := SomeFilesSelected AND LibraryIsIdle
+    ownerform.EnableMenuItem('PM_ML_HideSelected', SomeFilesSelected);
+    ownerform.EnableMenuItem('PM_ML_DeleteSelected', SomeFilesSelected AND LibraryIsIdle
                                                       AND LibraryNotBlockedByPartymode
-                                                      AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
+                                                      AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
 
     // Editing Files
-    PM_MLView_ChangeCategory.Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-    PM_MLView_RemoveFromCategory.Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-
-    PM_ML_SetRatingsOfSelectedFilesCHOOSE.Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-            PM_ML_SetRatingsOfSelectedFiles1 .Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-            PM_ML_SetRatingsOfSelectedFiles2 .Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-            PM_ML_SetRatingsOfSelectedFiles3 .Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-            PM_ML_SetRatingsOfSelectedFiles4 .Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-            PM_ML_SetRatingsOfSelectedFiles5 .Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-            PM_ML_SetRatingsOfSelectedFiles6 .Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-            PM_ML_SetRatingsOfSelectedFiles7 .Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-            PM_ML_SetRatingsOfSelectedFiles8 .Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-            PM_ML_SetRatingsOfSelectedFiles9 .Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-            PM_ML_SetRatingsOfSelectedFiles10.Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-            PM_ML_ResetRating                .Enabled := LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-    PM_ML_MarkFile.Enabled := LibraryIsIdle AND SomeFilesSelected;
-            PM_ML_Mark1.Enabled := LibraryIsIdle AND SomeFilesSelected;
-            PM_ML_Mark2.Enabled := LibraryIsIdle AND SomeFilesSelected;
-            PM_ML_Mark3.Enabled := LibraryIsIdle AND SomeFilesSelected;
-            PM_ML_Mark0.Enabled := LibraryIsIdle AND SomeFilesSelected;
+    ownerform.EnableMenuItem('PM_MLView_ChangeCategory', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+    ownerform.EnableMenuItem('PM_MLView_RemoveFromCategory', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+    ownerform.EnableMenuItem('PM_ML_SetRatingsOfSelectedFilesCHOOSE', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+            ownerform.EnableMenuItem('PM_ML_SetRatingsOfSelectedFiles1', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+            ownerform.EnableMenuItem('PM_ML_SetRatingsOfSelectedFiles2', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+            ownerform.EnableMenuItem('PM_ML_SetRatingsOfSelectedFiles3', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+            ownerform.EnableMenuItem('PM_ML_SetRatingsOfSelectedFiles4', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+            ownerform.EnableMenuItem('PM_ML_SetRatingsOfSelectedFiles5', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+            ownerform.EnableMenuItem('PM_ML_SetRatingsOfSelectedFiles6', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+            ownerform.EnableMenuItem('PM_ML_SetRatingsOfSelectedFiles7', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+            ownerform.EnableMenuItem('PM_ML_SetRatingsOfSelectedFiles8', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+            ownerform.EnableMenuItem('PM_ML_SetRatingsOfSelectedFiles9', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+            ownerform.EnableMenuItem('PM_ML_SetRatingsOfSelectedFiles10', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+            ownerform.EnableMenuItem('PM_ML_ResetRating', LibraryIsIdle AND SomeFilesSelected AND LibraryNotBlockedByPartymode AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+    ownerform.EnableMenuItem('PM_ML_MarkFile', LibraryIsIdle AND SomeFilesSelected);
+            ownerform.EnableMenuItem('PM_ML_Mark1', LibraryIsIdle AND SomeFilesSelected);
+            ownerform.EnableMenuItem('PM_ML_Mark2', LibraryIsIdle AND SomeFilesSelected);
+            ownerform.EnableMenuItem('PM_ML_Mark3', LibraryIsIdle AND SomeFilesSelected);
+            ownerform.EnableMenuItem('PM_ML_Mark0', LibraryIsIdle AND SomeFilesSelected);
     ///PM_ML_GetLyrics      .Enabled := LibraryIsIdle AND SomeFilesSelected
     ///                                               AND LibraryNotBlockedByPartymode
     ///                                               AND (NOT MedienBib.AnzeigeShowsPlaylistFiles); Disabled for now (06.2022)
-    PM_ML_GetTags        .Enabled := LibraryIsIdle AND SomeFilesSelected
+    ownerform.EnableMenuItem('PM_ML_GetTags', LibraryIsIdle AND SomeFilesSelected
                                                    AND LibraryNotBlockedByPartymode
-                                                   AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
-    PM_ML_RefreshSelected.Enabled := LibraryIsIdle AND SomeFilesSelected
+                                                   AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
+    ownerform.EnableMenuItem('PM_ML_RefreshSelected', LibraryIsIdle AND SomeFilesSelected
                                                    AND LibraryNotBlockedByPartymode
-                                                   AND (NOT MedienBib.AnzeigeShowsPlaylistFiles);
+                                                   AND (NOT MedienBib.AnzeigeShowsPlaylistFiles));
 
     // Clipboard
-    PM_ML_CopyToClipboard      .Enabled := SomeFilesSelected;
-    PM_ML_MagicCopyToClipboard .Enabled := SomeFilesSelected;
-    PM_ML_PasteFromClipboard   .Enabled := LibraryIsIdle AND Clipboard.HasFormat(CF_HDROP) AND LibraryNotBlockedByPartymode;
+    ownerform.EnableMenuItem('PM_ML_CopyToClipboard', SomeFilesSelected);
+    ownerform.EnableMenuItem('PM_ML_MagicCopyToClipboard', SomeFilesSelected);
+    ownerform.EnableMenuItem('PM_ML_PasteFromClipboard', LibraryIsIdle AND Clipboard.HasFormat(CF_HDROP) AND LibraryNotBlockedByPartymode);
     // Extended
-    PM_ML_Extended.Enabled := assigned(VST.FocusedNode) AND LibraryNotCritical;
+    ownerform.EnableMenuItem('PM_ML_Extended', assigned(VST.FocusedNode) AND LibraryNotCritical);
 
     // properties and details
-    PM_ML_ShowInExplorer.Enabled :=  assigned(VST.FocusedNode);
-    PM_ML_Properties    .Enabled :=  assigned(VST.FocusedNode) AND (NOT NempPartyMode.DoBlockDetailWindow);
+    ownerform.EnableMenuItem('PM_ML_ShowInExplorer', assigned(VST.FocusedNode));
+    ownerform.EnableMenuItem('PM_ML_Properties', assigned(VST.FocusedNode) AND (NOT NempPartyMode.DoBlockDetailWindow));
 
-    PM_ML_SortArtistTitle.Checked := (MedienBib.Sortparams[0].Tag = colIdx_ARTIST) and (MedienBib.Sortparams[1].Tag = colIdx_TITLE) ;
-    PM_ML_SortArtistAlbumTitle.Checked := (MedienBib.Sortparams[0].Tag = colIdx_ARTIST) and (MedienBib.Sortparams[1].Tag = colIdx_ALBUM) and (MedienBib.Sortparams[2].Tag = colIdx_TITLE);
-    PM_ML_SortTitleArtist.Checked := (MedienBib.Sortparams[0].Tag = colIdx_TITLE) and (MedienBib.Sortparams[1].Tag = colIdx_ARTIST);
-    PM_ML_SortAlbumArtistTitle.Checked := (MedienBib.Sortparams[0].Tag = colIdx_ALBUM) and (MedienBib.Sortparams[1].Tag = colIdx_ARTIST) and (MedienBib.Sortparams[2].Tag = colIdx_TITLE);
-    PM_ML_SortAlbumTitleArtist.Checked := (MedienBib.Sortparams[0].Tag = colIdx_ALBUM) and (MedienBib.Sortparams[1].Tag = colIdx_TITLE) and (MedienBib.Sortparams[2].Tag = colIdx_ARTIST);
-    PM_ML_SortAlbumTracknr.Checked := (MedienBib.Sortparams[0].Tag = colIdx_ALBUM) and (MedienBib.Sortparams[1].Tag = colIdx_TRACK);
-    PM_ML_SortFilename.Checked := (MedienBib.Sortparams[0].Tag = colIdx_Filename);
-    PM_ML_SortPathFilename.Checked := (MedienBib.Sortparams[0].Tag = colIdx_Path);
-    PM_ML_SortLyricsexists.Checked := (MedienBib.Sortparams[0].Tag = colIdx_Lyrics);
-    PM_ML_SortGenre.Checked := (MedienBib.Sortparams[0].Tag = colIdx_GENRE);
-    PM_ML_SortDuration.Checked := (MedienBib.Sortparams[0].Tag = colIdx_Duration);
-    PM_ML_SortFilesize.Checked := (MedienBib.Sortparams[0].Tag = colIdx_FILESIZE);
-    PM_ML_bpm.Checked := (MedienBib.Sortparams[0].Tag = colIdx_BPM);
+    ownerForm.SetMenuItemChecked('PM_ML_SortArtistTitle', (MedienBib.Sortparams[0].Tag = colIdx_ARTIST) and (MedienBib.Sortparams[1].Tag = colIdx_TITLE));
+    ownerForm.SetMenuItemChecked('PM_ML_SortArtistAlbumTitle', (MedienBib.Sortparams[0].Tag = colIdx_ARTIST) and (MedienBib.Sortparams[1].Tag = colIdx_ALBUM) and (MedienBib.Sortparams[2].Tag = colIdx_TITLE));
+    ownerForm.SetMenuItemChecked('PM_ML_SortTitleArtist', (MedienBib.Sortparams[0].Tag = colIdx_TITLE) and (MedienBib.Sortparams[1].Tag = colIdx_ARTIST));
+    ownerForm.SetMenuItemChecked('PM_ML_SortAlbumArtistTitle', (MedienBib.Sortparams[0].Tag = colIdx_ALBUM) and (MedienBib.Sortparams[1].Tag = colIdx_ARTIST) and (MedienBib.Sortparams[2].Tag = colIdx_TITLE));
+    ownerForm.SetMenuItemChecked('PM_ML_SortAlbumTitleArtist', (MedienBib.Sortparams[0].Tag = colIdx_ALBUM) and (MedienBib.Sortparams[1].Tag = colIdx_TITLE) and (MedienBib.Sortparams[2].Tag = colIdx_ARTIST));
+    ownerForm.SetMenuItemChecked('PM_ML_SortAlbumTracknr', (MedienBib.Sortparams[0].Tag = colIdx_ALBUM) and (MedienBib.Sortparams[1].Tag = colIdx_TRACK));
+    ownerForm.SetMenuItemChecked('PM_ML_SortFilename', (MedienBib.Sortparams[0].Tag = colIdx_Filename));
+    ownerForm.SetMenuItemChecked('PM_ML_SortPathFilename', (MedienBib.Sortparams[0].Tag = colIdx_Path));
+    ownerForm.SetMenuItemChecked('PM_ML_SortLyricsexists', (MedienBib.Sortparams[0].Tag = colIdx_Lyrics));
+    ownerForm.SetMenuItemChecked('PM_ML_SortGenre', (MedienBib.Sortparams[0].Tag = colIdx_GENRE));
+    ownerForm.SetMenuItemChecked('PM_ML_SortDuration', (MedienBib.Sortparams[0].Tag = colIdx_Duration));
+    ownerForm.SetMenuItemChecked('PM_ML_SortFilesize', (MedienBib.Sortparams[0].Tag = colIdx_FILESIZE));
+    ownerForm.SetMenuItemChecked('PM_ML_bpm', (MedienBib.Sortparams[0].Tag = colIdx_BPM));
     //-
-    PM_ML_SortAscending.Checked := MedienBib.Sortparams[0].Direction = sd_Ascending;
-    PM_ML_SortDescending.Checked := MedienBib.Sortparams[0].Direction = sd_Descending;
+    ownerForm.SetMenuItemChecked('PM_ML_SortAscending', MedienBib.Sortparams[0].Direction = sd_Ascending);
+    ownerForm.SetMenuItemChecked('PM_ML_SortDescending', MedienBib.Sortparams[0].Direction = sd_Descending);
 end;
 
 procedure TNemp_MainForm.SetMarker(aTree: TVirtualStringTree; aValue: Byte);
@@ -5519,8 +5564,8 @@ begin
           aRating := 127
       else
           aRating := af.Rating;
-      SkinRatingPainter.PaintRating(aRating, TargetCanvas, CellRect.Left, (CellRect.Height - vilIconsWindows.Height) Div 2);
-      // PaintRating(aRating, TargetCanvas, CellRect.Left, (CellRect.Height - vilIconsWindows.Height) Div 2, True, vilIconsWindows, 0, 1, 2);
+      //MainVSTRatingPainter.PaintRating(aRating, TargetCanvas, CellRect.Left, (CellRect.Height - vilIconsWindows.Height) Div 2);
+      MainVSTRatingPainter.PaintRating(aRating, TargetCanvas, CellRect.Left, (CellRect.Height - MainVSTRatingPainter.Images.Height) Div 2);
     end;
   end;
 end;
@@ -5597,10 +5642,10 @@ begin
       end;
   end else
   begin
-      VST_ColumnPopup.Popup(
-      VST.ClientToScreen(Point(HitInfo.x,HitInfo.y)).X,
-      VST.ClientToScreen(Point(HitInfo.x,HitInfo.y)).Y
-      );
+  //    VST_ColumnPopup.Popup(
+  //    VST.ClientToScreen(Point(HitInfo.x,HitInfo.y)).X,
+  //    VST.ClientToScreen(Point(HitInfo.x,HitInfo.y)).Y
+  //    );
   end;
 end;
 
@@ -6056,8 +6101,16 @@ end;
 
 
 procedure TNemp_MainForm.PopupEditExtendedTagsPopup(Sender: TObject);
-var enableEditExtendeTag: Boolean;
+var
+  enableEditExtendeTag: Boolean;
+  ownerForm: TNempForm;
 begin
+  if not (Sender is TPopupMenu) then
+    exit;
+  if not (TPopupMenu(Sender).Owner is TNempForm) then
+    exit;
+  ownerForm := TNempForm(TPopupMenu(Sender).Owner);
+
     CurrentTagToChange :=  '';
     if (PopupEditExtendedTags.PopupComponent is TLabel) then
     begin
@@ -6066,18 +6119,18 @@ begin
 
     enableEditExtendeTag := CurrentTagToChange <>  '';
 
-    PM_AddTagThisFile    .Visible := NempOptions.AllowQuickAccessToMetadata;
-    PM_RemoveTagThisFile .Visible := NempOptions.AllowQuickAccessToMetadata;
-    PM_RenameTagThisFile .Visible := NempOptions.AllowQuickAccessToMetadata;
-    PM_TagIgnoreList     .Visible := NempOptions.AllowQuickAccessToMetadata;
-    PM_TagMergeList      .Visible := NempOptions.AllowQuickAccessToMetadata;
-    N1                   .Visible := NempOptions.AllowQuickAccessToMetadata;
-    N79                  .Visible := NempOptions.AllowQuickAccessToMetadata;
+    ownerForm.SetMenuItemVisible('PM_AddTagThisFile', NempOptions.AllowQuickAccessToMetadata);
+    ownerForm.SetMenuItemVisible('PM_RemoveTagThisFile', NempOptions.AllowQuickAccessToMetadata);
+    ownerForm.SetMenuItemVisible('PM_RenameTagThisFile', NempOptions.AllowQuickAccessToMetadata);
+    ownerForm.SetMenuItemVisible('PM_TagIgnoreList', NempOptions.AllowQuickAccessToMetadata);
+    ownerForm.SetMenuItemVisible('PM_TagMergeList', NempOptions.AllowQuickAccessToMetadata);
+    ownerForm.SetMenuItemVisible('N1', NempOptions.AllowQuickAccessToMetadata);
+    ownerForm.SetMenuItemVisible('N79', NempOptions.AllowQuickAccessToMetadata);
 
-    PM_RemoveTagThisFile.Enabled := enableEditExtendeTag and NempOptions.AllowQuickAccessToMetadata;
-    PM_RenameTagThisFile.Enabled := enableEditExtendeTag and NempOptions.AllowQuickAccessToMetadata;
-    PM_TagIgnoreList    .Enabled := enableEditExtendeTag and NempOptions.AllowQuickAccessToMetadata;
-    PM_TagMergeList     .Enabled := enableEditExtendeTag and NempOptions.AllowQuickAccessToMetadata;
+    ownerform.EnableMenuItem('PM_RemoveTagThisFile', enableEditExtendeTag and NempOptions.AllowQuickAccessToMetadata);
+    ownerform.EnableMenuItem('PM_RenameTagThisFile', enableEditExtendeTag and NempOptions.AllowQuickAccessToMetadata);
+    ownerform.EnableMenuItem('PM_TagIgnoreList', enableEditExtendeTag and NempOptions.AllowQuickAccessToMetadata);
+    ownerform.EnableMenuItem('PM_TagMergeList', enableEditExtendeTag and NempOptions.AllowQuickAccessToMetadata);
 
     RefreshActionLayoutCheckedStatus;
 end;
@@ -6696,7 +6749,9 @@ procedure TNemp_MainForm.BtnBibRatingRatingChanged(Sender: TRatingButton;
   aRating: Integer);
 begin
   if (not NempPartyMode.DoBlockTreeEdit) then
-    ChangeAndSyncRating(CurrentlySelectedFile, aRating);
+    ChangeAndSyncRating(CurrentlySelectedFile, aRating)
+  else
+    BtnBibRating.Rating := CurrentlySelectedFile.Rating;
 end;
 
 procedure TNemp_MainForm.OnPlayerABRepeatChange(Sender: TObject);
@@ -6718,6 +6773,18 @@ begin
   end;
 end;
 
+procedure TNemp_MainForm.PopupRepeatABPopup(Sender: TObject);
+begin
+  if NempPlayer.ABRepeatActive then
+    PM_StopABrepeat.Caption := MainForm_ABRepeatBtnHint_Hide
+  else
+    PM_StopABrepeat.Caption := MainForm_ABRepeatBtnHint_Show;
+
+(*
+MainForm_ABRepeatBtnHint_Show = 'Show controls for A-B-Repeat';
+MainForm_ABRepeatBtnHint_Hide = 'Disable A-B-Repeat';
+*)
+end;
 
 procedure TNemp_MainForm.BtnABRepeatClick(Sender: TObject);
 begin
@@ -6760,7 +6827,7 @@ begin
           result := nftSupported
 end;
 
-
+         (*
 function TNemp_MainForm.ValidAudioFile(filename: UnicodeString; JustPlay:Boolean):boolean;
 var extension: string;
 begin
@@ -6790,7 +6857,7 @@ begin
               result := pos('*'+Extension, MedienBib.IncludeFilter) > 0;
       end;
   end;
-end;
+end;  *)
 
 (* Disabled for now (06.2022)
 procedure TNemp_MainForm.PM_ML_GetLyricsClick(Sender: TObject);
@@ -6990,11 +7057,56 @@ end;
 
 procedure TNemp_MainForm.Medialist_Browse_Categories_PopupMenuPopup(
   Sender: TObject);
+var
+  ownerForm: TNempForm;
+  senderMenu: TPopupMenu;
+  i: Integer;
+  aMenuItem: TMenuItem;
 begin
-  ReFillCategoryMenu;
+  // ReFillCategoryMenu;
+
+  if not (Sender is TPopupMenu) then
+    exit;
+  senderMenu := TPopupMenu(Sender);
+
+  if not (senderMenu.Owner is TNempForm) then
+    exit;
+  ownerForm := TNempForm(senderMenu.Owner);
+
+  senderMenu.Items.Clear;
+  // File-Categories
+  for i := 0 to Medienbib.FileCategories.Count - 1 do begin
+    aMenuItem := TMenuItem.Create(ownerForm);
+    aMenuItem.OnClick := CoverFlowCategoryMenuItemClick;
+    aMenuItem.Caption := MedienBib.FileCategories[i].CaptionCount;
+    aMenuItem.Checked := MedienBib.FileCategories[i] = MedienBib.CurrentCategory;
+    aMenuItem.Tag := i;
+    senderMenu.Items.Add(aMenuItem);
+  end;
+  if MedienBib.BrowseMode <> 2  then begin
+    // Playlists-Categories
+    if NempOrganizerSettings.ShowPlaylistCategories then
+      for i := 0 to MedienBib.PlaylistCategories.Count - 1 do begin
+        aMenuItem := TMenuItem.Create(ownerForm);
+        aMenuItem.OnClick := CoverFlowCategoryMenuItemClick;
+        aMenuItem.Caption := MedienBib.PlaylistCategories[i].CaptionCount;
+        aMenuItem.Checked := MedienBib.PlaylistCategories[i] = MedienBib.CurrentCategory;
+        aMenuItem.Tag := 1000 + i;
+        senderMenu.Items.Add(aMenuItem);
+      end;
+    // Webradio-Category
+    if NempOrganizerSettings.ShowWebradioCategory then begin
+      aMenuItem := TMenuItem.Create(ownerForm);
+      aMenuItem.OnClick := CoverFlowCategoryMenuItemClick;
+      aMenuItem.Caption := MedienBib.WebRadioCategory.CaptionCount;
+      aMenuItem.Checked := MedienBib.WebRadioCategory = MedienBib.CurrentCategory;
+      aMenuItem.Tag := 2000;
+      senderMenu.Items.Add(aMenuItem);
+    end;
+  end;
 end;
 
-procedure TNemp_MainForm.ReFillCategoryMenu;
+(*procedure TNemp_MainForm.ReFillCategoryMenu;
 var
   i: Integer;
   aMenuItem: TMenuItem;
@@ -7032,6 +7144,7 @@ begin
     end;
   end;
 end;
+*)
 
 procedure TNemp_MainForm.ReFillCategoryTree(RemarkOldNodes: LongBool);
 var
@@ -7268,11 +7381,11 @@ begin
       end;
       1: begin
                 // Coverflow
-                ReFillCategoryMenu;
+                //ReFillCategoryMenu; is done in OnPopup
                 FillCollectionCoverflow(MedienBib.CurrentCategory, RemarkOldNodes);
       end;
       2: begin
-                ReFillCategoryMenu;
+                //ReFillCategoryMenu; is done in OnPopup
                 FillCollectionTagCloud(MedienBib.CurrentCategory, RemarkOldNodes);
       end;
   end;
@@ -7753,6 +7866,8 @@ procedure TNemp_MainForm.BtnMainAudioFileRatingRatingChanged(Sender: TRatingButt
 begin
   if (not NempPartyMode.DoBlockCurrentTitleRating) then
     ChangeAndSyncRating(NempPlayer.MainAudioFile, aRating)
+  else
+    BtnMainAudioFileRating.Rating := NempPlayer.MainAudioFile.Rating;
 end;
 
 
@@ -7890,6 +8005,11 @@ begin
     end;}
 end;
 
+procedure TNemp_MainForm.CheckSpectrumVisibilty;
+begin
+  NempSpectrum.Visible := PlayerControlPanel.Width > RandomBtn.Left + RandomBtn.Width + NempSpectrum.Width + ScaleValue(16);
+end;
+
 procedure TNemp_MainForm.ReCheckAndSetProgressChangeGUIStatus;
 var SlidebarEnabled: Boolean;
 begin
@@ -7913,6 +8033,8 @@ begin
     rbTrackProgress.Enabled := SlidebarEnabled;
     if SlidebarEnabled then
       rbTrackProgress.Max := Ceil(NempPlayer.Dauer);
+
+    CheckSpectrumVisibilty;
 end;
 
 procedure TNemp_MainForm.OnPlayerMessage(Sender: TNempPlayer; aMessage: String);
@@ -8049,6 +8171,7 @@ procedure TNemp_MainForm.PlayerArtistLabelDblClick(Sender: TObject);
 begin
   PlaylistScrollToPlayingFile;
 end;
+
 
 // Event-Handler for the Playlist:
 // Refresh some captions when a new entry in the CueSheet is played
@@ -8346,10 +8469,15 @@ begin
               af := NempPlayer.MainAudioFile;
               cueFile := NempPlayer.GetActiveCue;
               aPic := NempPlayer.MainPlayerPicture;
+
+              CoverImage.Picture.Bitmap.Width := CoverImage.Width;
+              CoverImage.Picture.Bitmap.Height := CoverImage.Height;
+
               fn := ExtractFilePath(ParamStr(0)) + 'Images\default_cover_MainPlayer.png';
 
-            CoverImage.Picture.Assign(Nil);
-            CoverImage.Refresh;
+            //CoverImage.Picture.Assign(Nil);
+            // CoverImage.Refresh;
+
             if assigned(af) then
             begin
                 if af.isCDDA then
@@ -8365,6 +8493,7 @@ begin
                 // Spectrum.DrawRating(af.Rating);
                 // Cover
                 CoverImage.Picture.Assign(aPic);
+                CoverImage.Refresh;
                 CoverImage.Hint := aHint;
 
                 // initiate Cover Download, if necessary (and allowed by User)
@@ -8634,55 +8763,64 @@ begin
 end;
 
 procedure TNemp_MainForm.PlayListPOPUPPopup(Sender: TObject);
-var aNodeFocussed, SomeFilesSelected: Boolean;
-    LibraryIsIdle, LibraryNotBlockedByPartymode, PlaylistNotBlockedByPartymode: Boolean;
+var
+  aNodeFocussed, SomeFilesSelected: Boolean;
+  LibraryIsIdle, LibraryNotBlockedByPartymode, PlaylistNotBlockedByPartymode: Boolean;
+  ownerForm: TNempForm;
+  RootRecent: TMenuItem;
 begin
+    if not (Sender is TPopupMenu) then
+      exit;
+    if not (TPopupMenu(Sender).Owner is TNempForm) then
+      exit;
+    ownerForm := TNempForm(TPopupMenu(Sender).Owner);
+
     aNodeFocussed     := assigned(PlayListVST.FocusedNode);
     SomeFilesSelected := length(PlayListVST.GetSortedSelection(False)) > 0;
-
     LibraryIsIdle      := MedienBib.StatusBibUpdate = 0;
     LibraryNotBlockedByPartymode  := NOT NempPartyMode.DoBlockBibOperations;
     PlaylistNotBlockedByPartymode := NOT NempPartyMode.Active;  // we block all "mass actions" by default
 
-    PM_PL_Properties.Enabled              := aNodeFocussed;
-    PM_PL_PlayInHeadset.Enabled           := aNodeFocussed;
-    PM_PL_ExtendedCopyToClipboard.Enabled := SomeFilesSelected;
-    PM_PL_MagicCopyToClipboard   .Enabled := SomeFilesSelected;
+    ownerForm.EnableMenuItem('PM_PL_Properties', aNodeFocussed);
+    ownerForm.EnableMenuItem('PM_PL_PlayInHeadset', aNodeFocussed);
+    ownerForm.EnableMenuItem('PM_PL_ExtendedCopyToClipboard', SomeFilesSelected);
+    ownerForm.EnableMenuItem('PM_PL_MagicCopyToClipboard', SomeFilesSelected);
 
     if NempPlayer.StopStatus = PLAYER_STOP_NORMAL then
-    begin
-        PM_PL_StopAfterCurrentTitle.Caption := MainForm_PlaylistMenu_StopAfterTitle;
-        // PM_PL_StopAfterCurrentTitle.ImageIndex := 27;
-    end
+      ownerForm.SetMenuItemCaption('PM_PL_StopAfterCurrentTitle', MainForm_PlaylistMenu_StopAfterTitle)
     else
-    begin
-        PM_PL_StopAfterCurrentTitle.Caption := MainForm_PlaylistMenu_NoStopAfterTitle;
-        // PM_PL_StopAfterCurrentTitle.ImageIndex := 26;
-    end;
+      ownerForm.SetMenuItemCaption('PM_PL_StopAfterCurrentTitle', MainForm_PlaylistMenu_NoStopAfterTitle);
 
-    PM_PL_AddDirectories    .Enabled := PlaylistNotBlockedByPartymode;
-    PM_PL_AddWebstream      .Enabled := PlaylistNotBlockedByPartymode;
-    PM_PL_SortBy            .Enabled := PlaylistNotBlockedByPartymode AND (NempPlaylist.Count > 0);
-    PM_PL_GeneraterandomPlaylist.Enabled := PlaylistNotBlockedByPartymode;
-    PM_PL_LoadPlaylist      .Enabled := PlaylistNotBlockedByPartymode;
-    PM_PL_SavePlaylist      .Enabled := (NempPlaylist.Count > 0);
-    PM_PL_SaveAsPlaylist    .Enabled := (NempPlaylist.Count > 0);
+    ownerForm.EnableMenuItem('PM_PL_AddDirectories', PlaylistNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_PL_AddWebstream', PlaylistNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_PL_SortBy', PlaylistNotBlockedByPartymode AND (NempPlaylist.Count > 0));
+    ownerForm.EnableMenuItem('PM_PL_GeneraterandomPlaylist', PlaylistNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_PL_LoadPlaylist', PlaylistNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_PL_SavePlaylist', (NempPlaylist.Count > 0));
+    ownerForm.EnableMenuItem('PM_PL_SaveAsPlaylist', (NempPlaylist.Count > 0));
 
-    PM_PL_ClearPlaylist     .Enabled := PlaylistNotBlockedByPartymode;
-    PM_PL_RecentPlaylists   .Enabled := PlaylistNotBlockedByPartymode ;
-    PM_PL_DeleteSelected    .Enabled := (SomeFilesSelected AND PlaylistNotBlockedByPartymode) OR // a little bit too much to deny deleting at all
-                                                                         // -> allow deleting in small steps in partymode
-                                        ((NOT PlaylistNotBlockedByPartymode) AND (length(PlayListVST.GetSortedSelection(False)) = 1));
+    ownerForm.EnableMenuItem('PM_PL_ClearPlaylist', PlaylistNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_PL_RecentPlaylists', PlaylistNotBlockedByPartymode);
 
-    PM_PL_DeleteMissingFiles.Enabled := PlaylistNotBlockedByPartymode;
-    PM_PL_SetRatingofSelectedFilesTo .Enabled := SomeFilesSelected AND LibraryNotBlockedByPartymode;
-    PM_PL_MarkFiles.Enabled := SomeFilesSelected;
+    // a little bit too much to deny deleting at all
+    // -> allow deleting in small steps in partymode
+    ownerForm.EnableMenuItem('PM_PL_DeleteSelected',
+      (SomeFilesSelected AND PlaylistNotBlockedByPartymode)
+      OR ((NOT PlaylistNotBlockedByPartymode) AND (length(PlayListVST.GetSortedSelection(False)) = 1)));
 
-    PM_PL_ExtendedPasteFromClipboard.Enabled := Clipboard.HasFormat(CF_HDROP);
-    PM_PL_ExtendedAddToMedialibrary.Enabled := LibraryIsIdle AND LibraryNotBlockedByPartymode;
+    ownerForm.EnableMenuItem('PM_PL_DeleteMissingFiles', PlaylistNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_PL_SetRatingofSelectedFilesTo', SomeFilesSelected AND LibraryNotBlockedByPartymode);
+    ownerForm.EnableMenuItem('PM_PL_MarkFiles', SomeFilesSelected);
 
-    PM_PL_ReplayGain.Enabled := SomeFilesSelected AND LibraryNotBlockedByPartymode and LibraryIsIdle
-                                    AND (Not assigned(NempReplayGainCalculator));
+    ownerForm.EnableMenuItem('PM_PL_ExtendedPasteFromClipboard', Clipboard.HasFormat(CF_HDROP));
+    ownerForm.EnableMenuItem('PM_PL_ExtendedAddToMedialibrary', LibraryIsIdle AND LibraryNotBlockedByPartymode);
+
+    ownerForm.EnableMenuItem('PM_PL_ReplayGain', SomeFilesSelected AND LibraryNotBlockedByPartymode and LibraryIsIdle
+                                    AND (Not assigned(NempReplayGainCalculator)));
+
+    RootRecent := ownerForm.GetMenuItemByName('PM_PL_RecentPlaylists');
+    if assigned(RootRecent) then
+      GenerateRecenPlaylistSubmenu(ownerForm, RootRecent);
 end;
 
 
@@ -8818,45 +8956,6 @@ begin
     end;
   end;
 end;
-
-procedure TNemp_MainForm.PM_ML_PasteFromClipboardClick(Sender: TObject);
-var
-  f: THandle;
-  buffer: array [0..MAX_PATH] of WideChar;
-  i, numFiles: Integer;
-  newFilenames: TStringList;
-begin
-  if not Clipboard.HasFormat(CF_HDROP) then
-    Exit;
-
-  // new simplified method, using existing method Handle_DropFilesFor<...>
-  newFilenames := TStringList.Create;
-  try
-    // Get Filenames (including Directories) from the Clipboard
-    Clipboard.Open;
-    try
-      f := Clipboard.GetAsHandle(CF_HDROP);
-      if f <> 0 then begin
-        numFiles := DragQueryFile(f, $FFFFFFFF, nil, 0);
-        for i := 0 to numfiles - 1 do begin
-          buffer[0] := #0;
-          DragQueryFile(f, i, buffer, SizeOf(buffer));
-          newFilenames.Add(buffer);
-        end;
-      end;
-    finally
-      Clipboard.Close;
-    end;
-    // Add Files/Directories to the Library or the Playlist
-    if Sender = PM_PL_ExtendedPasteFromClipboard then
-      Handle_DropFilesForPlaylist(newFilenames, False, PlaylistVST.FocusedNode, dmBelow, False)
-    else
-      Handle_DropFilesForLibrary(newFilenames, MedienBib.CurrentCategory, True);
-  finally
-    newFilenames.Free;
-  end;
-end;
-
 
 procedure TNemp_MainForm.PM_TNA_CloseClick(Sender: TObject);
 begin
@@ -9089,8 +9188,6 @@ begin
     end;
 end;
 
-
-
 procedure TNemp_MainForm.VSTHeaderDblClick(Sender: TVTHeader; HitInfo: TVTHeaderHitInfo);
 begin
 exit;
@@ -9281,6 +9378,17 @@ begin
       and PlaylistForm.Visible then
           SnapForm(Message, Nemp_MainForm, PlaylistForm);
   Message.Result := 0;
+end;
+
+procedure TNemp_MainForm.WMGetMinMaxInfo(var Msg: TWMGetMinMaxInfo);
+begin
+  inherited;
+  if (NempOptions.AnzeigeMode = 1) then begin
+    // Msg.MinMaxInfo.ptMinTrackSize.X := MulDiv(400, CurrentPPI, 96);
+    Msg.MinMaxInfo.ptMinTrackSize.Y := MulDiv(cSplitMainFormHeight, CurrentPPI, 96);
+    Msg.MinMaxInfo.ptMaxTrackSize.Y := MulDiv(cSplitMainFormHeight, CurrentPPI, 96);
+
+  end;
 end;
 
 
@@ -9511,36 +9619,45 @@ procedure TNemp_MainForm.FormResize(Sender: TObject);
 begin
     if NempOptions.AnzeigeMode = 1 then
         SetRegion(__MainContainerPanel , self, NempRegionsDistance, handle);
+
+   // if NempSkin.IsActive then
+   //   PlayerControlCoverPanel.Refresh;
+
 end;
 
 
 procedure TNemp_MainForm.QuickSearchHistory_PopupMenuPopup(Sender: TObject);
+var
+  ownerForm: TnempForm;
 
-    procedure FillString(aItem: TMenuItem; aIndex: Integer);
+    procedure FillString(aMenuItemName: string; aIndex: Integer);
+    var
+      aMenuItem: TMenuItem;
     begin
-        if MedienBib.BibSearcher.QuickSearchHistory.Count > aIndex then
-        begin
-            aItem.Caption := MedienBib.BibSearcher.QuickSearchHistory[aIndex];
-            aItem.Visible := True;
+      aMenuItem := ownerForm.GetMenuItemByName(aMenuItemName);
+      if assigned(aMenuItem) then begin
+        if MedienBib.BibSearcher.QuickSearchHistory.Count > aIndex then begin
+          aMenuItem.Caption := MedienBib.BibSearcher.QuickSearchHistory[aIndex];
+          aMenuItem.Visible := True;
         end else
-            aItem.Visible := False;
+          aMenuItem.Visible := False;
+      end;
     end;
 
 begin
-    if MedienBib.BibSearcher.QuickSearchHistory.Count = 0 then
-        pmRecentSearches.Caption := _(MainForm_NoRecentQuickSearchresults)
-    else
-        pmRecentSearches.Caption := _(MainForm_RecentQuickSearchresults);
-    FillString(pmQuickSeachHistory0, 0);
-    FillString(pmQuickSeachHistory1, 1);
-    FillString(pmQuickSeachHistory2, 2);
-    FillString(pmQuickSeachHistory3, 3);
-    FillString(pmQuickSeachHistory4, 4);
-    FillString(pmQuickSeachHistory5, 5);
-    FillString(pmQuickSeachHistory6, 6);
-    FillString(pmQuickSeachHistory7, 7);
-    FillString(pmQuickSeachHistory8, 8);
-    FillString(pmQuickSeachHistory9, 9);
+  if not (Sender is TPopupMenu) then
+    exit;
+  if not (TPopupMenu(Sender).Owner is TNempForm) then
+    exit;
+  ownerForm := TNempForm(TPopupMenu(Sender).Owner);
+
+  if MedienBib.BibSearcher.QuickSearchHistory.Count = 0 then
+    pmRecentSearches.Caption := _(MainForm_NoRecentQuickSearchresults)
+  else
+    pmRecentSearches.Caption := _(MainForm_RecentQuickSearchresults);
+
+  for var i: Integer := 0 to 9 do
+    FillString('pmQuickSeachHistory' + IntToStr(i), i);
 end;
 
 procedure TNemp_MainForm.pmQuickSeachHistoryClick(Sender: TObject);
@@ -10277,16 +10394,8 @@ procedure TNemp_MainForm.NewPlayerPanelResize(Sender: TObject);
 begin
   if not FormReadyAndActivated then
     exit;
-  NempSpectrum.Visible := PlayerControlPanel.Width > ScaleValue(340);
-end;
-
-procedure TNemp_MainForm.TabPanelMedienlisteClick(Sender: TObject);
-var pt: TPoint;
-begin
-  //GetCursorPos(Point);
-  //Medialist_View_PopupMenu.Popup(Point.X, Point.Y+10);
-  pt := TabBtn_Medialib.ClientToScreen(Point(0,0));
-  Medialist_View_PopupMenu.Popup(pt.X, pt.Y + TabBtn_Medialib.Height);
+  //NempSpectrum.Visible := PlayerControlPanel.Width > ScaleValue(340);
+  CheckSpectrumVisibilty;
 end;
 
 Function TNemp_MainForm.GenerateSleepHint: String;
@@ -10523,6 +10632,9 @@ var i: Integer;
     aMenuItem: TMenuItem;
     FileList: TStringList;
 begin
+
+  EXIT;
+
     // Recent Playlists initialisieren
     MM_PL_RecentPlaylists.Clear;
     PM_PL_RecentPlaylists.Clear;
@@ -10614,22 +10726,35 @@ begin
 end;
 
 procedure TNemp_MainForm.PlaylistManagerPopupPopup(Sender: TObject);
-var i: Integer;
-    EnableElements: Boolean;
+var
+  i: Integer;
+  EnableElements: Boolean;
+  SenderMenu: TPopupMenu;
+  RootRecent: TMenuItem;
+  ownerForm: TNempForm;
 begin
-    EnableElements := Not NempPartyMode.Active;
-    for i := 0 to PlaylistManagerPopup.Items.Count - 1 do
-        PlaylistManagerPopup.Items[i].Enabled := EnableElements;
+  if not (Sender is TPopupMenu) then
+    exit;
+  SenderMenu := TPopupMenu(Sender);
+  if not (SenderMenu.Owner is TNempForm) then
+    exit;
+  ownerForm := TNempForm(SenderMenu.Owner);
 
-    if NempPlaylist.PlaylistManager.CurrentIndex >= 0 then
-    begin
-        PM_PLM_SaveAsExistingFavorite.Caption := Format(MainForm_SavePlaylistAsExistingFavorite, [NempPlaylist.PlaylistManager.CurrentPlaylistDescription]);
-        PM_PLM_SaveAsExistingFavorite.Enabled := EnableElements;
-    end else
-    begin
-        PM_PLM_SaveAsExistingFavorite.Caption := MainForm_SavePlaylistNotAvailable;
-        PM_PLM_SaveAsExistingFavorite.Enabled := False;
-    end;
+  EnableElements := Not NempPartyMode.Active;
+  for i := 0 to SenderMenu.Items.Count - 1 do
+    SenderMenu.Items[i].Enabled := EnableElements;
+
+  if NempPlaylist.PlaylistManager.CurrentIndex >= 0 then begin
+    ownerForm.SetMenuItemCaption('PM_PLM_SaveAsExistingFavorite', Format(MainForm_SavePlaylistAsExistingFavorite, [NempPlaylist.PlaylistManager.CurrentPlaylistDescription]));
+    ownerForm.EnableMenuItem('PM_PLM_SaveAsExistingFavorite', EnableElements);
+  end else begin
+    ownerForm.SetMenuItemCaption('PM_PLM_SaveAsExistingFavorite', MainForm_SavePlaylistNotAvailable);
+    ownerForm.EnableMenuItem('PM_PLM_SaveAsExistingFavorite', False);
+  end;
+
+  RootRecent := ownerForm.GetMenuItemByName('PM_PLM_RecentPlaylists');
+  if assigned(RootRecent) then
+    GenerateRecenPlaylistSubmenu(ownerForm, RootRecent);
 end;
 
 procedure TNemp_MainForm.PM_PLM_SaveAsExistingFavoriteClick(Sender: TObject);
@@ -10766,6 +10891,29 @@ begin
 end;
 
 
+procedure TNemp_MainForm.GenerateRecenPlaylistSubmenu(aOwnerForm: TNempForm; aRootMenuItem: TMenuItem);
+var
+  FileList: TStringList;
+  i: Integer;
+  newMenuItem: TMenuItem;
+begin
+  aRootMenuItem.Clear;
+  FileList := NempPlaylist.PlaylistManager.RecentPlaylists;
+  for i := 0 to FileList.Count - 1 do begin
+    newMenuItem := TMenuItem.Create(aOwnerForm);
+    newMenuItem.OnClick := LoadARecentPlaylist;
+    newMenuItem.Caption := IntToStr(i) + ' - ' + FileList[i];
+    newMenuItem.Tag := i;
+    aRootMenuItem.Add(newMenuItem);
+  end;
+
+  if aRootMenuItem.Count = 0 then begin
+    newMenuItem := TMenuItem.Create(aOwnerForm);
+    newMenuItem.Caption := (Playlist_NoRecentlists);
+    newMenuItem.Enabled := False;
+    aRootMenuItem.Add(newMenuItem);
+  end;
+end;
 
 procedure TNemp_MainForm.STStart(var Msg: TMessage);
 begin
@@ -10933,10 +11081,10 @@ begin
               aRect := VST.GetDisplayRect(Node, Column, False, False);
               EditLink := TRatingEditLink.Create;
               TRatingEditLink(EditLink).CopyCustomBackGround(VST.Canvas, aRect);
-              TRatingEditLink(EditLink).Images := SkinRatingPainter.Images;
-              TRatingEditLink(EditLink).StarFullImageIndex := SkinRatingPainter.Images.GetIndexByName(cMenuStarFull);
-              TRatingEditLink(EditLink).StarHalfImageIndex := SkinRatingPainter.Images.GetIndexByName(cMenuStarHalf);
-              TRatingEditLink(EditLink).StarEmptyImageIndex := SkinRatingPainter.Images.GetIndexByName(cMenuStarEmpty);
+              TRatingEditLink(EditLink).Images := MainVSTRatingPainter.Images;
+              TRatingEditLink(EditLink).StarFullImageIndex := MainVSTRatingPainter.Images.GetIndexByName(cMenuStarFull);
+              TRatingEditLink(EditLink).StarHalfImageIndex := MainVSTRatingPainter.Images.GetIndexByName(cMenuStarHalf);
+              TRatingEditLink(EditLink).StarEmptyImageIndex := MainVSTRatingPainter.Images.GetIndexByName(cMenuStarEmpty);
         end
     else
         begin
@@ -10944,8 +11092,6 @@ begin
         end;
     end;
 end;
-
-
 
 procedure TNemp_MainForm.VSTEditCancelled(Sender: TBaseVirtualTree;
   Column: TColumnIndex);
@@ -11694,13 +11840,19 @@ begin
 end;
 
 
-procedure TNemp_MainForm.TabPanelPlaylistClick(Sender: TObject);
-var pt: TPoint;
+procedure TNemp_MainForm.OpenButtonPopupByClick(Sender: TObject);
+var
+  pt: TPoint;
+  sndBtn: TSkinButton;
 begin
-  //GetCursorPos(Point);
-  //PlayListPOPUP.Popup(Point.X, Point.Y+10);
-  pt := TabBtn_Playlist.ClientToScreen(Point(0,0));
-  PlayListPOPUP.Popup(pt.X, pt.Y + TabBtn_Playlist.Height);
+  if not (Sender is TSkinButton) then
+    exit;
+  sndBtn := TSkinButton(Sender);
+  pt := sndBtn.ClientToScreen(Point(0,0));
+  if assigned(sndBtn.PopupMenu) then
+    sndBtn.PopupMenu.Popup(pt.X, pt.Y + sndBtn.Height);
+  // pt := TabBtn_Playlist.ClientToScreen(Point(0,0));
+  // PlayListPOPUP.Popup(pt.X, pt.Y + TabBtn_Playlist.Height);
 end;
 
 
@@ -11855,16 +12007,47 @@ begin
     end;
 end;
 
-procedure TNemp_MainForm.VST_ColumnPopupPopup(Sender: TObject);
-var i: Integer;
+procedure TNemp_MainForm.actResetMediaListColumnsExecute(Sender: TObject);
 begin
-    for i := 0 to VST_ColumnPopup.Items.Count - 1 do
-    begin
-        VST_ColumnPopup.Items[i].Checked :=
-                coVisible in Nemp_MainForm.VST.Header.Columns[VST_ColumnPopup.Items[i].Tag].Options;
-    end;
+  for var i: Integer := 0 to cLibraryColumnCount - 1 do begin
+    VST.Header.Columns[i].Position := DefaultColumns[i].Position;
+    VST.Header.Columns[i].Width := ScaleValue(DefaultColumns[i].width);
+    if not DefaultColumns[i].Visible then
+      VST.Header.Columns[i].Options := VST.Header.Columns[i].Options - [coVisible]
+  end;
+end;
 
-    //VST_ColumnPopupCover.Checked := Nemp_MainForm.NempOptions.ShowCoverAndDetails;
+procedure TNemp_MainForm.actResetMediaListColumnWidthsExecute(Sender: TObject);
+begin
+  for var i: Integer := 0 to cLibraryColumnCount - 1 do
+    VST.Header.Columns[i].Width := ScaleValue(DefaultColumns[i].width);
+end;
+
+procedure TNemp_MainForm.VST_ColumnPopupPopup(Sender: TObject);
+var
+  i, colIdx: Integer;
+  aMenuItem: TMenuItem;
+  SenderMenu: TPopupMenu;
+begin
+  if not (Sender is TPopupMenu) then
+    exit;
+
+  SenderMenu := TPopupMenu(Sender);
+  for i := SenderMenu.Items.Count - 4 downto 0 do
+    SenderMenu.Items[i].Free;
+
+  colIdx := VST.Header.Columns.GetFirstColumn;
+  while colIdx >= 0 do begin
+    aMenuItem := TMenuItem.Create(self);
+    aMenuItem.AutoHotkeys := maManual;
+    aMenuItem.AutoCheck := True;
+    aMenuItem.Checked := coVisible in VST.Header.Columns[colIdx].Options;
+    aMenuItem.Tag := colIdx;
+    aMenuItem.OnClick := VST_ColumnPopupOnClick;
+    aMenuItem.Caption := VST.Header.Columns[colIdx].Text; // _(DefaultSpalten[s].Bezeichnung);
+    SenderMenu.Items.Insert(VST.Header.Columns[colIdx].Position, aMenuItem);
+    colIdx := VST.Header.Columns.GetNextColumn(colIdx);
+  end;
 end;
 
 
@@ -11920,7 +12103,7 @@ end;
 procedure TNemp_MainForm.NempTaskbarManagerThumbPreviewRequest(Sender: TObject;
   APreviewHeight, APreviewWidth: Integer; PreviewBitmap: TBitmap);
 begin
-    NempPlayer.DrawPreviewNew(APreviewHeight, APreviewWidth, PreviewBitmap, NempSkin.isActive);
+    NempPlayer.DrawPreviewNew(APreviewHeight, APreviewWidth, PreviewBitmap, rbTrackProgress, NempSkin.isActive);
 end;
 
 procedure TNemp_MainForm.UpdateIconicFormPreview;
@@ -12012,27 +12195,25 @@ begin
     end;
 end;
 
-procedure TNemp_MainForm.TabBtn_Preselection0Click(Sender: TObject);
+(*procedure TNemp_MainForm.TabBtn_Preselection0Click(Sender: TObject);
 var pt: TPoint;
 begin
   // GetCursorPos(Point);
   // Medialist_Browse_PopupMenu.Popup(Point.X, Point.Y+10);
-
   // Scaleby(150, 100);
-
   pt := (Sender as TSkinButton).ClientToScreen(Point(0,0));
   Medialist_Collection_PopupMenu.Popup(pt.X, pt.Y + (Sender as TSkinButton).Height);
-end;
+end;*)
 
 
-procedure TNemp_MainForm.TabBtnCoverCategoryClick(Sender: TObject);
+(*procedure TNemp_MainForm.TabBtnCoverCategoryClick(Sender: TObject);
 var pt: TPoint;
 begin
   // GetCursorPos(Point);
   // Medialist_Browse_Categories_PopupMenu.Popup(Point.X, Point.Y+10);
   pt := (Sender as TSkinButton).ClientToScreen(Point(0,0));
   Medialist_Browse_Categories_PopupMenu.Popup(pt.X, pt.Y + (Sender as TSkinButton).Height);
-end;
+end;*)
 
 procedure TNemp_MainForm.TabBtn_CoverMouseMove(Sender: TObject;
   Shift: TShiftState; X, Y: Integer);
@@ -12572,10 +12753,15 @@ procedure TNemp_MainForm.TitlesVSTDrawHint(Sender: TBaseVirtualTree;
   HintCanvas: TCanvas; Node: PVirtualNode; R: TRect; Column: TColumnIndex);
 var
   af: TAudioFile;
+  //aPainter: TRatingPainter;
 begin
   af := Sender.GetNodeData<TAudioFile>(Node);
-  if assigned(af) then
-    VSTDrawCoverHint((Sender as TVirtualStringTree), HintCanvas, af, R, DefaultRatingPainter);
+  if assigned(af) then begin
+    if Sender = VST then
+      VSTDrawCoverHint((Sender as TVirtualStringTree), HintCanvas, af, R, MainVSTHintRatingPainter)
+    else
+      VSTDrawCoverHint((Sender as TVirtualStringTree), HintCanvas, af, R, PlaylistVSTHintRatingPainter);
+  end;
 end;
 
 procedure TNemp_MainForm.TitlesVSTGetHintSize(Sender: TBaseVirtualTree;
@@ -12584,8 +12770,12 @@ var
   af: TAudioFile;
 begin
   af := Sender.GetNodeData<TAudioFile>(Node);
-  if assigned(af) then
-    VSTGetCoverHintSize((Sender as TVirtualStringTree), af, R, DefaultRatingPainter);
+  if assigned(af) then begin
+    if Sender = VST then
+      VSTGetCoverHintSize((Sender as TVirtualStringTree), af, R, MainVSTHintRatingPainter)
+    else
+      VSTGetCoverHintSize((Sender as TVirtualStringTree), af, R, PlaylistVSTHintRatingPainter)
+  end;
 end;
 
 
@@ -13037,7 +13227,10 @@ end;
 
 procedure TNemp_MainForm.ReAlignControlCover;
 begin
-  PlayerControlCoverPanel.Visible := (_ControlPanel.Width > 550) and NempLayout.ShowControlCover;
+  // PlayerControlCoverPanel.Visible := (_ControlPanel.Width > 550) and NempLayout.ShowControlCover;
+  //CoverImage.Visible := (_ControlPanel.Width > 550) and NempLayout.ShowControlCover;
+  CoverImage.Visible := NempLayout.ShowControlCover
+    and (_ControlPanel.Width > ScaleValue(136) + ScaleValue(420));  // original left of the actual control panel + min width
 end;
 
 procedure TNemp_MainForm.AfterLayoutBuild(Sender: TObject);

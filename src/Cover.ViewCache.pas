@@ -189,7 +189,7 @@ begin
     fCoverOffset := fCoverSize + fHorizontalMargin;
     fDefaultCover.Bitmap.Width  := CoverSize;
     fDefaultCover.Bitmap.Height := CoverSize;
-    TCoverArtSearcher.GetDefaultCover(dcFile, fDefaultCover, 0);
+    TCoverArtSearcher.GetDefaultCover(fDefaultCover, 0);
   end;
 end;
 
@@ -225,7 +225,7 @@ end;
 
 function TCoverManager.ScaledCoverOffset(Sender: TControl): Integer;
 begin
-  Result := Sender.ScaleValue(fCoverSize + fHorizontalMargin)
+  Result := Sender.ScaleValue(fCoverSize + fHorizontalMargin);
 end;
 
 function TCoverManager.GetCachedCover(Sender: TControl; aID: String; out success: Boolean): TPicture;

@@ -48,12 +48,17 @@ interface
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, Nemp_ConstantsAndTypes, SplitForm_Hilfsfunktionen, gnuGettext,
-  StdCtrls, Buttons, SkinButtons, ExtCtrls, NempPanel, System.Types, BaseForms;
+  StdCtrls, Buttons, SkinButtons, ExtCtrls, NempPanel, System.Types, BaseForms,
+  System.ImageList, Vcl.ImgList, Vcl.VirtualImageList, Vcl.Menus;
 
 type
   TExtendedControlForm = class(TNempSubForm)
     ContainerPanelExtendedControlsForm: TNempPanel;
     pnlSplit: TPanel;
+    viTabButtons: TVirtualImageList;
+    vilIconsWindows: TVirtualImageList;
+    vilIconsSkin: TVirtualImageList;
+    PopupEditExtendedTags: TPopupMenu;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure FormMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
@@ -84,6 +89,7 @@ type
     Resizing: Boolean;
     procedure SetPartySize(w,h: Integer);
     procedure RepaintForm;
+    procedure SetMenuImages(aImageListName: string);
   end;
 
 var
@@ -233,6 +239,8 @@ end;
 
 procedure TExtendedControlForm.FormShow(Sender: TObject);
 begin
+  ClonePopupMenu(Nemp_MainForm.PopupEditExtendedTags, PopupEditExtendedTags);
+  MenusCloned := True; // not again
 
   Left   := BLeft   ;
   Top    := BTop    ;
@@ -291,5 +299,17 @@ begin
   end;
   Message.Result := 0;
 end;
+
+procedure TExtendedControlForm.SetMenuImages(aImageListName: string);
+//var
+//  comp: TComponent;
+begin
+  // nothing to do here right now, no images assigned to this little menu.
+  // comp := FindComponent(aImageListName);
+  // if (comp is TCustomImageList) then begin
+  //   PopupEditExtendedTags.Images := TCustomImageList(comp);
+  // end;
+end;
+
 
 end.

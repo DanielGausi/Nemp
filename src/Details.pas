@@ -116,7 +116,6 @@ type
     Lbl_Warnings: TLabel;
     SaveDialog1: TSaveDialog;
     Memo_Lyrics: TMemo;
-    ReloadTimer: TTimer;
     PM_EditExtendedTags: TPopupMenu;
     pm_AddTag: TMenuItem;
     pm_RenameTag: TMenuItem;
@@ -328,7 +327,6 @@ type
     procedure SelectLyricSourceClick(Sender: TObject);
     procedure BtnLyricWikiClick(Sender: TObject);
 
-    procedure ReloadTimerTimer(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure edtID3v1Exit(Sender: TObject);
     procedure EditLibraryChange(Sender: TObject);
@@ -486,7 +484,7 @@ type
 
   public
 
-    procedure AudioFileEdited(AudioFile: TAudioFile);
+    //procedure AudioFileEdited(AudioFile: TAudioFile);
     procedure NewAudioFileSelected(AudioFile: TAudioFile; UserDoWantShow: Boolean);
   end;
 
@@ -745,46 +743,6 @@ end;
 procedure TFDetails.cbQuickRefreshClick(Sender: TObject);
 begin
   NempOptions.QuickRefreshDetails := cbQuickRefresh.Checked;
-end;
-
-procedure TFDetails.AudioFileEdited(AudioFile: TAudioFile);
-begin
-  if not visible then exit;
-  if not assigned(AudioFile) then exit;
-
-  if AudioFile.pfad = fEditFile.Pfad then begin
-    ReloadTimer.Enabled := False;
-    fReloadFile := AudioFile;
-    ReloadTimer.Enabled := True;
-  end;
-end;
-
-{
-    --------------------------------------------------------
-    ReloadTimerTimer
-    - When editing files in the MainVST, the Information here should be reloaded.
-      However, if the user changed something here as well, the user should decide, what to do
-      (especially when the file was automatically changed by the Autorating-System
-
-    --------------------------------------------------------
-}
-procedure TFDetails.ReloadTimerTimer(Sender: TObject);
-var
-  oldChanged: Boolean;
-begin
-    ReloadTimer.Enabled := False;
-    oldChanged := self.fDataChanged;
-
-    if ApplyExternalChanges then begin
-      ApplyEditFileToEditTag;
-      ShowMainProperties;
-      ShowMetaDataFrames;
-      fDataChanged := oldChanged;
-    end
-    else begin
-      // reload the file data, discard all changes made here
-      ProcessFileToDisplay(fReloadFile);
-    end;
 end;
 
 function TFDetails.ApplyExternalChanges: Boolean;
@@ -1449,20 +1407,25 @@ begin
 end;
 
 procedure TFDetails.OnAfterAudioFileChanged(Sender: TObject);
+var
+  oldChanged: Boolean;
 begin
   if not visible then exit;
   if not (Sender is TAudioFile) then exit;
-
   //if not assigned(AudioFile) then exit;
 
   if TAudioFile(Sender).pfad = fEditFile.Pfad then begin
-    //ReloadTimer.Enabled := False;
     fReloadFile := TAudioFile(Sender);
-
-    ReloadTimerTimer(Nil); // quick$Dirty: bisherige Timer-Funktion direkt aufrufen
-    //ReloadTimer.Enabled := True;
+    oldChanged := self.fDataChanged;
+    if ApplyExternalChanges then begin
+      ApplyEditFileToEditTag;
+      ShowMainProperties;
+      ShowMetaDataFrames;
+      fDataChanged := oldChanged;
+    end
+    else
+      ProcessFileToDisplay(fReloadFile); // reload the file data, discard all changes made here
   end;
-
 end;
 
 
@@ -3119,7 +3082,7 @@ begin
       aImage.Picture.Bitmap.Assign(aPic.Graphic);
     except
       on E: Exception do begin
-        TCoverArtSearcher.GetDefaultCover(dcFile, aPic, 0);
+        TCoverArtSearcher.GetDefaultCover(aPic, 0);
         aImage.Picture.Assign(aPic);
         TranslateMessageDLG(Error_CoverInvalid + #13#10 + #13#10 + E.Message, mtError, [mbOK], 0);
       end;

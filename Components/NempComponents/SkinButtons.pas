@@ -303,10 +303,10 @@ type
   end;
 
   {
-    TRatingPainter:
+    TCustomRatingPainter:
       Draw a rating like in TRatingButton on a Canvas (e.g. in the Rating-Column in the main VST, or in VST Hints)
   }
-  TRatingPainter = class
+  TCustomRatingPainter = class(TComponent)
     private
       fImages: TCustomImageList;
       fStarFullIdx: TImageIndex;
@@ -347,9 +347,25 @@ type
       property Width: Integer read GetWidth;
       property Height: Integer read GetHeight;
 
-      constructor Create;
+      constructor Create(AOwner: TComponent); override;
       procedure PaintRating(aRating: Integer; aCanvas: TCanvas; x, y: Integer; Enabled: Boolean = True);
       procedure PaintCountIcon(aCanvas: TCanvas; x, y: Integer; Enabled: Boolean = True);
+
+      procedure RefreshImageIndexes;
+  end;
+
+  TRatingPainter = class(TCustomRatingPainter)
+    published
+      property Images;
+      property StarFullIdx;
+      property StarHalfIdx;
+      property StarEmptyIdx;
+      property CountIconIdx;
+
+      property StarFullName;
+      property StarHalfName;
+      property StarEmptyName;
+      property CountIconName;
   end;
 
   TSkinBtnStyleHook = class(TButtonStyleHook)
@@ -366,6 +382,7 @@ procedure Register;
 begin
   RegisterComponents('Nemp Components', [TSkinButton]);
   RegisterComponents('Nemp Components', [TRatingButton]);
+  RegisterComponents('Nemp Components', [TRatingPainter]);
   RegisterComponents('Nemp Components', [TAudioCoverImage]);
 end;
 
@@ -869,10 +886,14 @@ begin
       DrawWindowsBackground(DrawItemStruct)
     else begin
       DrawParentBackground(DrawItemStruct);
-      Images.Draw(FCanvas,
+
+      //DrawImageStretchedAlpha(Images, GlyphIdx,
+      //  FCanvas,  ClientRect, (Enabled) or (fBackgroundIndexDisabled <> -1));
+      Images.Draw(FCanvas,                                          //  hier ggf.
           (Width Div 2) - (Images.Width Div 2),
           (Height Div 2) - (Images.Height Div 2),
           GlyphIdx, (Enabled) or (fBackgroundIndexDisabled <> -1));
+
     end;
   end;
 end;
@@ -933,6 +954,8 @@ begin
     inc(posY);
   end;
   Images.Draw(aCanvas, posX, posY, imgIdx, (Enabled) or (DisabledImageIndex <> -1));
+  //DrawImageStretchedAlpha(Images, imgIdx,
+  //      aCanvas,  ClientRect, (Enabled) or (DisabledImageIndex <> -1));
 end;
 
 procedure TCustomSkinButton.DrawOverlayImage(aCanvas: TCanvas);
@@ -1176,11 +1199,11 @@ begin
   end;
 end;
 
-{ TRatingPainter }
+{ TCustomRatingPainter }
 
-constructor TRatingPainter.Create;
+constructor TCustomRatingPainter.Create(AOwner: TComponent);
 begin
-  inherited;
+  inherited Create(AOwner);
   //fStarFullIdx  := 0;
   //fStarHalfIdx  := 1;
   //fStarEmptyIdx := 2;
@@ -1193,79 +1216,93 @@ begin
 
 end;
 
-procedure TRatingPainter.PaintRating(aRating: Integer; aCanvas: TCanvas; x, y: Integer; Enabled: Boolean);
+procedure TCustomRatingPainter.PaintRating(aRating: Integer; aCanvas: TCanvas; x, y: Integer; Enabled: Boolean);
 begin
   if assigned(Images) then
     InternalPaintRating(aRating, aCanvas, x, y, Enabled, Images, StarFullIdx, StarHalfIdx, StarEmptyIdx);
 end;
 
-procedure TRatingPainter.SetImages(const Value: TCustomImageList);
+procedure TCustomRatingPainter.RefreshImageIndexes;
 begin
-  fImages := Value;
   if (fImages <> nil) and fImages.IsImageNameAvailable then begin
-    Images.CheckIndexAndName(fStarFullIdx   , fStarFullName  );
-    Images.CheckIndexAndName(fStarHalfIdx   , fStarHalfName  );
-    Images.CheckIndexAndName(fStarEmptyIdx  , fStarEmptyName );
-    Images.CheckIndexAndName(fCountIconIdx  , fCountIconName );
+      Images.CheckIndexAndName(fStarFullIdx   , fStarFullName  );
+      Images.CheckIndexAndName(fStarHalfIdx   , fStarHalfName  );
+      Images.CheckIndexAndName(fStarEmptyIdx  , fStarEmptyName );
+      Images.CheckIndexAndName(fCountIconIdx  , fCountIconName );
+    end;
+
+end;
+
+procedure TCustomRatingPainter.SetImages(const Value: TCustomImageList);
+begin
+  if (fImages <> Value) then begin
+    fImages := Value;
+    RefreshImageIndexes;
+    //if (fImages <> nil) and fImages.IsImageNameAvailable then begin
+    //  Images.CheckIndexAndName(fStarFullIdx   , fStarFullName  );
+    //  Images.CheckIndexAndName(fStarHalfIdx   , fStarHalfName  );
+    //  Images.CheckIndexAndName(fStarEmptyIdx  , fStarEmptyName );
+    //  Images.CheckIndexAndName(fCountIconIdx  , fCountIconName );
+    //end;
   end;
 end;
 
-procedure TRatingPainter.SetStarEmptyIdx(const Value: TImageIndex);
+procedure TCustomRatingPainter.SetStarEmptyIdx(const Value: TImageIndex);
 begin
   fStarEmptyIdx := Value;
   UpdateImageName(Value, fStarEmptyName);                  // xxxxxxxxxxxx
 end;
 
-procedure TRatingPainter.SetStarEmptyName(const Value: TImageName);
+procedure TCustomRatingPainter.SetStarEmptyName(const Value: TImageName);
 begin
   fStarEmptyName := Value;
   UpdateImageIndex(Value, fStarEmptyIdx);
 end;
 
-procedure TRatingPainter.SetStarFullIdx(const Value: TImageIndex);
+procedure TCustomRatingPainter.SetStarFullIdx(const Value: TImageIndex);
 begin
   fStarFullIdx := Value;                                       // xxxxxxxxxxxx
   UpdateImageName(Value, fStarFullName);
 end;
 
-procedure TRatingPainter.SetStarFullName(const Value: TImageName);
+procedure TCustomRatingPainter.SetStarFullName(const Value: TImageName);
 begin
   fStarFullName := Value;
   UpdateImageIndex(Value, fStarFullIdx);
 end;
 
-procedure TRatingPainter.SetStarHalfIdx(const Value: TImageIndex);
+procedure TCustomRatingPainter.SetStarHalfIdx(const Value: TImageIndex);
 begin
   fStarHalfIdx := Value;
   UpdateImageName(Value, fStarHalfName);                                       // xxxxxxxxxxxx
 end;
 
-procedure TRatingPainter.SetStarHalfName(const Value: TImageName);
+procedure TCustomRatingPainter.SetStarHalfName(const Value: TImageName);
 begin
   fStarHalfName := Value;
   UpdateImageIndex(Value, fStarHalfIdx);
 end;
 
-procedure TRatingPainter.SetCountIconIdx(const Value: TImageIndex);
+procedure TCustomRatingPainter.SetCountIconIdx(const Value: TImageIndex);
 begin
   fCountIconIdx := Value;
   UpdateImageName(Value, fCountIconName);              // xxxxxxxxxxxx
 end;
 
-procedure TRatingPainter.SetCountIconName(const Value: TImageName);
+procedure TCustomRatingPainter.SetCountIconName(const Value: TImageName);
 begin
   fCountIconName := Value;
   UpdateImageIndex(Value, fCountIconIdx)
 end;
 
-procedure TRatingPainter.UpdateImageIndex(Name: TImageName;
+procedure TCustomRatingPainter.UpdateImageIndex(Name: TImageName;
   var Index: TImageIndex);
 begin
   if (fImages <> nil) and fImages.IsImageNameAvailable then
     Index := Images.GetIndexByName(Name);
 end;
 
-procedure TRatingPainter.UpdateImageName(Index: TImageIndex;
+procedure TCustomRatingPainter.UpdateImageName(Index: TImageIndex;
   var Name: TImageName);
 begin
   if (Images <> nil) and Images.IsImageNameAvailable then
@@ -1273,7 +1310,7 @@ begin
 end;
 
 
-function TRatingPainter.GetHeight: Integer;
+function TCustomRatingPainter.GetHeight: Integer;
 begin
   if assigned(Images) then
     result := Images.Height
@@ -1281,7 +1318,7 @@ begin
     result := 16;
 end;
 
-function TRatingPainter.GetWidth: Integer;
+function TCustomRatingPainter.GetWidth: Integer;
 begin
   if assigned(Images) then
     result := Images.Width
@@ -1289,7 +1326,7 @@ begin
     result := 16;
 end;
 
-procedure TRatingPainter.PaintCountIcon(aCanvas: TCanvas; x, y: Integer; Enabled: Boolean = True);
+procedure TCustomRatingPainter.PaintCountIcon(aCanvas: TCanvas; x, y: Integer; Enabled: Boolean = True);
 begin
   if assigned(Images) then
     Images.Draw(aCanvas, X, Y, fCountIconIdx, Enabled);

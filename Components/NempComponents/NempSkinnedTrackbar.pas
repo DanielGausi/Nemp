@@ -280,6 +280,7 @@ type
     procedure CMMouseEnter(var Msg: TMessage); message CM_MOUSEENTER;
     procedure CMMouseLeave(var Msg: TMessage); message CM_MOUSELEAVE;
     procedure CMHintShow(var Message: TCMHintShow); message CM_HINTSHOW;
+
     procedure SetStyle(const Value: TNempDrawMode);
 
     procedure UpdateSize;
@@ -326,6 +327,9 @@ type
 
     procedure SetFocussedBtn(Index: teScrollButton);
     procedure ToggleFocussedBtn;
+    procedure SelectPreviousButton;
+    procedure SelectNextButton;
+
     function GetActiveButton: TNSBElementOptions;
     procedure InternalMouseMove(Shift: TShiftState; X, Y: Integer); virtual;     // im Klau-Code: ExtraMouseMove  //
 
@@ -362,6 +366,8 @@ type
 
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+
+    class procedure DrawPreviewProgress(ACanvas: TCanvas; destRect: TRect; mainBar: TProgressRangeBar);
 
   published
     property OnChange      : TNotifyEvent read FOnChange write FOnChange;
@@ -433,8 +439,6 @@ uses
 { TCustomNempSkinnedTrackBar }
 
 constructor TProgressRangeBar.Create(AOwner: TComponent);
-var
-  i: teBarElement;
 begin
   inherited;
   FBuffer := TBitmap.Create;
@@ -643,6 +647,24 @@ begin
                 inherited;
     VK_Prior,
     VK_Next: Msg.Result := 1;
+
+    VK_Tab: if not fRangeActive then
+              inherited
+            else begin
+                if GetKeyState(VK_SHIFT) < 0 then begin
+                  // backwards, Shift is pressed
+                  if FFocussedButtonIdx > Succ(Low(teScrollButton)) then
+                    Msg.Result := 1
+                  else
+                    inherited;
+                end else begin
+                  // forward
+                 if FFocussedButtonIdx < High(teScrollButton) then
+                    Msg.Result := 1
+                  else
+                    inherited;
+                end
+            end;
     else
       inherited;
   end;
@@ -663,12 +685,18 @@ end;
 procedure TProgressRangeBar.WMSetFocus(var Msg: TWMSetFocus);
 begin
   inherited;
-  if FFocussedButtonIdx = btnNone then
-    SetFocussedBtn(btnTrack);
+  if FFocussedButtonIdx = btnNone then begin
+    if GetKeyState(VK_SHIFT) < 0 then begin
+      if fRangeActive then
+        SetFocussedBtn(High(teScrollButton))
+      else
+        SetFocussedBtn(btnTrack);
+    end
+    else
+      SetFocussedBtn(btnTrack)
+  end;
   Invalidate;
 end;
-
-
 
 {
   # -----------------------------------------------------------------
@@ -948,7 +976,7 @@ end;
 
 function TProgressRangeBar.GetRectMinButton: TRect;
 var
-  ProgressSize, BtnTop, BtnLeft, BtnHeight: Integer;
+  ProgressSize, BtnTop, BtnLeft: Integer;
   MinMaxRect: TRect;
 begin
   MinMaxRect := GetRectAvailableProgress;
@@ -1205,6 +1233,36 @@ begin
   SwapCanvas;
 end;
 
+// DrawPreviewProgress is used to simulate the mainBar on the Taskbar Preview Bitmap
+class procedure TProgressRangeBar.DrawPreviewProgress(ACanvas: TCanvas; destRect: TRect; mainBar: TProgressRangeBar);
+var
+  TrackDetails: TThemedElementDetails;
+  ProgressRect: TRect;
+  prgDetails: TThemedElementDetails;
+  ProgressSize, prgTop, prgLeft: Integer;
+begin
+  // simplified Progress-Drawing: horizontal, buttonMode bmCentered
+  ProgressSize := Round(mainBar.FProgress * destRect.Width);
+  prgLeft := destRect.Left;
+  prgTop := destRect.Top + (destRect.Height - {ScaleValue}(mainBar.ProgressBar.Thickness)) Div 2;
+  ProgressRect := Bounds( prgLeft, prgTop, ProgressSize, {ScaleValue}(mainBar.ProgressBar.Thickness));
+
+  case mainBar.Style of
+    dm_Windows: begin
+          TrackDetails := mainBar.GetThemeTrack;
+          StyleServices(mainBar).DrawElement(ACanvas.Handle, TrackDetails, destRect, nil, mainBar.CurrentPPI );
+          prgDetails := mainBar.GetThemeProgress;
+          StyleServices(mainBar).DrawElement(ACanvas.Handle, prgDetails, ProgressRect, nil, mainBar.CurrentPPI );
+    end;
+    dm_Skin: begin
+          mainBar.PrepareCanvas(aCanvas, mainBar.TrackBar, 0);
+          aCanvas.RoundRect(destRect.Left, destRect.Top, destRect.Right, destRect.Bottom, mainBar.TrackBar.Radius, mainBar.TrackBar.Radius);
+          mainBar.PrepareCanvas(aCanvas, mainBar.ProgressBar, 0);
+          aCanvas.RoundRect(ProgressRect.Left, ProgressRect.Top, ProgressRect.Right, ProgressRect.Bottom, mainBar.ProgressBar.Radius, mainBar.ProgressBar.Radius);
+    end;
+  end;
+end;
+
 procedure TProgressRangeBar.SetFocussedBtn(Index: teScrollButton);
 begin
   FFocussedButtonIdx := Index;
@@ -1216,12 +1274,28 @@ end;
 
 procedure TProgressRangeBar.ToggleFocussedBtn;
 begin
-  case FFocussedButtonIdx of
-    btnNone : SetFocussedBtn(btnTrack);
-    btnTrack: SetFocussedBtn(btnMin);
-    btnMin  : SetFocussedBtn(btnMax);
-    btnMax  : SetFocussedBtn(btnTrack);
+  if not fRangeActive then
+    SetFocussedBtn(btnTrack)
+  else begin
+    case FFocussedButtonIdx of
+      btnNone : SetFocussedBtn(btnTrack);
+      btnTrack: SetFocussedBtn(btnMin);
+      btnMin  : SetFocussedBtn(btnMax);
+      btnMax  : SetFocussedBtn(btnTrack);
+    end;
   end;
+end;
+
+procedure TProgressRangeBar.SelectPreviousButton;
+begin
+  if fRangeActive and (FFocussedButtonIdx > low(teScrollButton)) then
+    SetFocussedBtn(Pred(FFocussedButtonIdx));
+end;
+
+procedure TProgressRangeBar.SelectNextButton;
+begin
+  if fRangeActive and (FFocussedButtonIdx < high(teScrollButton)) then
+    SetFocussedBtn(Succ(FFocussedButtonIdx));
 end;
 
 function TProgressRangeBar.GetActiveButton: TNSBElementOptions;
@@ -1236,8 +1310,7 @@ procedure TProgressRangeBar.InternalMouseMove(Shift: TShiftState; X,
   Y: Integer);
 var
   RMin, RMax, RTrack: TRect;
-  cMin, cMax, xy: TPoint;
-  distMin, distMax: Integer;
+  xy: TPoint;
   currentBtn: TNSBElementOptions;
   newHintArea: teHintArea;
 begin
@@ -1342,6 +1415,13 @@ begin
     VK_Prior: ChangePosition(FLargeStep);
     VK_Next: ChangePosition(-FLargeStep);
     VK_Space: ToggleFocussedBtn;
+    VK_TAB: begin
+        if ssShift in Shift then
+          SelectPreviousButton
+        else
+          SelectNextButton;
+        Key := 0;
+    end;
   end;
   inherited;
 end;
@@ -1609,7 +1689,6 @@ end;
 procedure TProgressRangeBar.DoScroll(const X, Y: Integer);
 var
   NewProgress, newValue: Double;
-  t: Integer;
 begin
   case FDownButtonIdx of
     btnTrack: begin

@@ -1933,6 +1933,7 @@ function Handle_DropFilesForLibrary(FileList: TStringList; TargetCategory: TLibr
 var
   i: Integer;
   AudioFile, BibFile: TAudioFile;
+  newPlaylist: TLibraryPlaylist;
   CategoryChangeWanted: Boolean;
   lastFilename: String;
 begin
@@ -1970,21 +1971,30 @@ begin
       if (FileGetAttr(FileList[i]) AND faDirectory = faDirectory) then
         // ein Ordner in der gedroppten Liste gefunden
         MedienBib.ST_Ordnerlist.Add(FileList[i]) // SEARCHTOOL
-      else // eine Datei in der gedroppten Liste gefunden
-          if Nemp_MainForm.ValidAudioFile(FileList[i], False) then
-          begin // Musik-Datei
-              BibFile := MedienBib.GetAudioFileWithFilename(FileList[i]);
-              if not assigned(BibFile) then begin
-                AudioFile:=TAudioFile.Create;
-                AudioFile.Pfad := FileList[i];
-                AudioFile.Category := MedienBib.NewCategoryMask;
-                MedienBib.UpdateList.Add(AudioFile);
-              end
-              else begin
-                if CategoryChangeWanted and MedienBib.AudioFileCategoryShouldChange(BibFile) then
-                  MedienBib.CategoryChangeList.Add(BibFile);
+      else begin // eine Datei in der gedroppten Liste gefunden
+          //if Nemp_MainForm.ValidAudioFile(FileList[i], False) then
+          if MedienBib.ValidAudioFile(FileList[i], NempPlayer.ValidExtensions) then begin
+            // Music file
+            BibFile := MedienBib.GetAudioFileWithFilename(FileList[i]);
+            if not assigned(BibFile) then begin
+              AudioFile:=TAudioFile.Create;
+              AudioFile.Pfad := FileList[i];
+              AudioFile.Category := MedienBib.NewCategoryMask;
+              MedienBib.UpdateList.Add(AudioFile);
+            end
+            else begin
+              if CategoryChangeWanted and MedienBib.AudioFileCategoryShouldChange(BibFile) then
+                MedienBib.CategoryChangeList.Add(BibFile);
+            end;
+          end else begin
+            if ValidPlaylistFile(FileList[i]) then begin
+              if not MedienBib.PlaylistFileExists(FileList[i]) then begin
+                newPlaylist := TLibraryPlaylist.Create(FileList[i]);
+                MedienBib.PlaylistUpdateList.Add(newPlaylist);
               end;
+            end;
           end;
+      end;
   end;
   Nemp_MainForm.fDropManager.FinishDrag;
 

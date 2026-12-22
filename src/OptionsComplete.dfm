@@ -75,7 +75,7 @@ object OptionsCompleteForm: TOptionsCompleteForm
       Columns = <
         item
           Position = 0
-          Width = 203
+          Width = 201
         end>
     end
     object PageControl1: TPageControl
@@ -83,7 +83,7 @@ object OptionsCompleteForm: TOptionsCompleteForm
       Top = 0
       Width = 457
       Height = 626
-      ActivePage = tabFontSizes
+      ActivePage = tabEffects
       Align = alClient
       Images = vilTree
       MultiLine = True
@@ -5095,7 +5095,7 @@ object OptionsCompleteForm: TOptionsCompleteForm
               AlignWithMargins = True
               Left = 16
               Top = 91
-              Width = 238
+              Width = 411
               Height = 14
               Margins.Left = 16
               Margins.Top = 16
@@ -5109,12 +5109,13 @@ object OptionsCompleteForm: TOptionsCompleteForm
               Font.Name = 'Tahoma'
               Font.Style = []
               ParentFont = False
+              ExplicitWidth = 238
             end
             object LblConst_JingleVolume: TLabel
               AlignWithMargins = True
               Left = 16
               Top = 160
-              Width = 80
+              Width = 411
               Height = 13
               Hint = 'Volume of the jingle in relation to main volume.'
               Margins.Left = 16
@@ -5123,6 +5124,7 @@ object OptionsCompleteForm: TOptionsCompleteForm
               Margins.Bottom = 0
               Align = alTop
               Caption = 'Volume of jingles'
+              ExplicitWidth = 80
             end
             object CB_UseDefaultEffects: TCheckBox
               AlignWithMargins = True

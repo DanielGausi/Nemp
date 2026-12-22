@@ -456,8 +456,11 @@ object FormEffectsAndEqualizer: TFormEffectsAndEqualizer
       Width = 123
       Height = 40
       Hint = 'Echo delay'
+      LineSize = 10
       Max = 2000
       Min = 100
+      PageSize = 100
+      Frequency = 10
       Position = 100
       TabOrder = 2
       TickMarks = tmBoth
@@ -471,6 +474,7 @@ object FormEffectsAndEqualizer: TFormEffectsAndEqualizer
       Width = 123
       Height = 40
       Hint = 'Echo mix'
+      LineSize = 10
       Max = 50
       TabOrder = 1
       TickMarks = tmBoth

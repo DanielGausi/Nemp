@@ -3,7 +3,7 @@ unit uNempHintWindow;
 interface
 
 uses
-  Windows, Classes, System.Types, Messages, Graphics, VCL.Controls, Vcl.Themes, Dialogs;
+  Windows, Classes, System.Types, Messages, Graphics, VCL.Controls, Vcl.Themes, Dialogs, Vcl.Forms;
 
 
 type
@@ -59,23 +59,6 @@ begin
     FHintData.OnGetHintSize(result, MaxWidth, AHint, AData)
   else
     result := inherited;
-
-  // procedure(var Rect: TRect; MaxWidth: Integer; const AHint: string; AData: Pointer) of object;
-  // todo
-  (*
-      with FHintData do
-      begin
-        // The draw tree gets its hint size by the application (but only if not a header hint is about to show).
-        // If the user will be drawing the hint, it gets its hint size by the application
-        // (but only if not a header hint is about to show).
-        // This size has already been determined in CMHintShow.
-        if Assigned(Node) and (not IsRectEmpty(HintRect)) then
-          Result := HintRect
-        else
-        begin
-           ..
-        end
-  *)
 end;
 
 procedure TNempHintWindow.CMTextChanged(var Message: TMessage);
@@ -94,9 +77,16 @@ begin
 end;
 
 procedure TNempHintWindow.Paint;
+  function ScaledPixels(pPixels: Integer): Integer;
+  begin
+    Result := MulDiv(pPixels, {$if CompilerVersion > 31}FHintData.Control.CurrentPPI{$else}Screen.PixelsPerInch{$ifend}, 96);
+  end;
+
 begin
   if assigned(FHintData.OnDrawHint) then begin
     inherited; // remove later ;-)
+    Canvas.Font := Screen.HintFont;
+    Canvas.Font.Height := MulDiv(Canvas.Font.Height, ScaledPixels(96), Screen.PixelsPerInch);
     FHintData.OnDrawHint(FHintData.Control, Canvas, Rect(0, 0, Width, Height), @fHintData)
   end
   else

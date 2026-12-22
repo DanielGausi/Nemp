@@ -18,6 +18,9 @@
         <Projects Include="G15App\NempG15App.dproj">
             <Dependencies/>
         </Projects>
+        <Projects Include="..\Tests\Constraints\ProjectConstraint.dproj">
+            <Dependencies/>
+        </Projects>
     </ItemGroup>
     <ProjectExtensions>
         <Borland.Personality>Default.Personality.12</Borland.Personality>
@@ -71,14 +74,23 @@
     <Target Name="NempG15App:Make">
         <MSBuild Projects="G15App\NempG15App.dproj" Targets="Make"/>
     </Target>
+    <Target Name="ProjectConstraint">
+        <MSBuild Projects="..\Tests\Constraints\ProjectConstraint.dproj"/>
+    </Target>
+    <Target Name="ProjectConstraint:Clean">
+        <MSBuild Projects="..\Tests\Constraints\ProjectConstraint.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="ProjectConstraint:Make">
+        <MSBuild Projects="..\Tests\Constraints\ProjectConstraint.dproj" Targets="Make"/>
+    </Target>
     <Target Name="Build">
-        <CallTarget Targets="nemp;NempKomponenten;DemoSkinnedTrackBar;Aviant_Credits;NempG15App"/>
+        <CallTarget Targets="nemp;NempKomponenten;DemoSkinnedTrackBar;Aviant_Credits;NempG15App;ProjectConstraint"/>
     </Target>
     <Target Name="Clean">
-        <CallTarget Targets="nemp:Clean;NempKomponenten:Clean;DemoSkinnedTrackBar:Clean;Aviant_Credits:Clean;NempG15App:Clean"/>
+        <CallTarget Targets="nemp:Clean;NempKomponenten:Clean;DemoSkinnedTrackBar:Clean;Aviant_Credits:Clean;NempG15App:Clean;ProjectConstraint:Clean"/>
     </Target>
     <Target Name="Make">
-        <CallTarget Targets="nemp:Make;NempKomponenten:Make;DemoSkinnedTrackBar:Make;Aviant_Credits:Make;NempG15App:Make"/>
+        <CallTarget Targets="nemp:Make;NempKomponenten:Make;DemoSkinnedTrackBar:Make;Aviant_Credits:Make;NempG15App:Make;ProjectConstraint:Make"/>
     </Target>
     <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
 </Project>

@@ -3,8 +3,8 @@ object FormPartyModeConfirmation: TFormPartyModeConfirmation
   Top = 0
   BorderStyle = bsDialog
   Caption = 'Nemp Party-Mode'
-  ClientHeight = 375
-  ClientWidth = 477
+  ClientHeight = 364
+  ClientWidth = 470
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -29,7 +29,7 @@ object FormPartyModeConfirmation: TFormPartyModeConfirmation
     AlignWithMargins = True
     Left = 84
     Top = 8
-    Width = 377
+    Width = 370
     Height = 45
     Margins.Left = 84
     Margins.Top = 8
@@ -47,7 +47,7 @@ object FormPartyModeConfirmation: TFormPartyModeConfirmation
     AlignWithMargins = True
     Left = 84
     Top = 61
-    Width = 377
+    Width = 370
     Height = 45
     Margins.Left = 84
     Margins.Top = 0
@@ -64,14 +64,17 @@ object FormPartyModeConfirmation: TFormPartyModeConfirmation
   object pnlButtons: TPanel
     Left = 0
     Top = 316
-    Width = 477
+    Width = 470
     Height = 44
     Align = alTop
     BevelOuter = bvNone
     TabOrder = 0
+    ExplicitLeft = -8
+    ExplicitTop = 319
+    ExplicitWidth = 477
     object BtnCancel: TButton
       AlignWithMargins = True
-      Left = 247
+      Left = 240
       Top = 8
       Width = 107
       Height = 28
@@ -83,11 +86,12 @@ object FormPartyModeConfirmation: TFormPartyModeConfirmation
       Cancel = True
       Caption = 'Cancel'
       ModalResult = 2
-      TabOrder = 0
+      TabOrder = 1
+      ExplicitLeft = 247
     end
     object BtnOK: TButton
       AlignWithMargins = True
-      Left = 362
+      Left = 355
       Top = 8
       Width = 107
       Height = 28
@@ -99,14 +103,15 @@ object FormPartyModeConfirmation: TFormPartyModeConfirmation
       Caption = 'Ok'
       Default = True
       ModalResult = 1
-      TabOrder = 1
+      TabOrder = 0
+      ExplicitLeft = 362
     end
   end
   object GroupBoxSettings: TGroupBox
     AlignWithMargins = True
     Left = 84
     Top = 114
-    Width = 385
+    Width = 378
     Height = 194
     Margins.Left = 84
     Margins.Top = 8
@@ -115,12 +120,12 @@ object FormPartyModeConfirmation: TFormPartyModeConfirmation
     Align = alTop
     Caption = 'Settings'
     TabOrder = 1
-    ExplicitLeft = 89
+    ExplicitWidth = 385
     object cb_PartyMode_BlockCurrentTitleRating: TCheckBox
       AlignWithMargins = True
       Left = 18
       Top = 72
-      Width = 349
+      Width = 342
       Height = 17
       Margins.Left = 16
       Margins.Top = 8
@@ -129,13 +134,13 @@ object FormPartyModeConfirmation: TFormPartyModeConfirmation
       Align = alTop
       Caption = 'Block rating of current title'
       TabOrder = 1
-      ExplicitTop = 70
+      ExplicitWidth = 349
     end
     object cb_PartyMode_BlockTools: TCheckBox
       AlignWithMargins = True
       Left = 18
       Top = 114
-      Width = 349
+      Width = 342
       Height = 17
       Margins.Left = 16
       Margins.Top = 4
@@ -144,13 +149,13 @@ object FormPartyModeConfirmation: TFormPartyModeConfirmation
       Align = alTop
       Caption = 'Block tools'
       TabOrder = 3
-      ExplicitTop = 112
+      ExplicitWidth = 349
     end
     object cb_PartyMode_BlockTreeEdit: TCheckBox
       AlignWithMargins = True
       Left = 18
       Top = 93
-      Width = 349
+      Width = 342
       Height = 17
       Margins.Left = 16
       Margins.Top = 4
@@ -159,13 +164,13 @@ object FormPartyModeConfirmation: TFormPartyModeConfirmation
       Align = alTop
       Caption = 'Block editing file information in the media list'
       TabOrder = 2
-      ExplicitTop = 91
+      ExplicitWidth = 349
     end
     object CB_PartyMode_ResizeFactor: TLabeledComboBox
       AlignWithMargins = True
       Left = 18
       Top = 155
-      Width = 105
+      Width = 98
       Height = 23
       Margins.Left = 16
       Margins.Top = 24
@@ -185,13 +190,13 @@ object FormPartyModeConfirmation: TFormPartyModeConfirmation
       EditLabel.Width = 175
       EditLabel.Height = 15
       EditLabel.Caption = 'Scaling factor (enlarged controls)'
-      ExplicitTop = 153
+      ExplicitWidth = 105
     end
     object Edt_PartyModePassword: TLabeledEdit
       AlignWithMargins = True
       Left = 18
       Top = 41
-      Width = 105
+      Width = 98
       Height = 23
       Margins.Left = 16
       Margins.Top = 24
@@ -203,6 +208,7 @@ object FormPartyModeConfirmation: TFormPartyModeConfirmation
       EditLabel.Caption = 'Password to exit Party-Mode'
       TabOrder = 0
       Text = ''
+      ExplicitWidth = 105
     end
   end
 end

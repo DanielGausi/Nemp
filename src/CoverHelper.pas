@@ -42,10 +42,12 @@ interface
 uses
   Windows, Messages, SysUtils,  Classes, Graphics,
   Dialogs, StrUtils, ContNrs, Jpeg, PNGImage, math,
+  Vcl.BaseImageCollection, Vcl.ImageCollection, Vcl.ExtCtrls,
   NempAudioFiles, Nemp_ConstantsAndTypes,
   cddaUtils, basscd, oneinst, md5, AudioFiles.Base, AudioFiles.Declarations, AudioFiles.Factory,
   Winapi.Wincodec, Winapi.ActiveX, System.Generics.Defaults, System.Generics.Collections,
   LibraryOrganizer.Base, LibraryOrganizer.Files
+
   ;
 
 const
@@ -98,6 +100,8 @@ type
         class procedure fSetSize         (Value :  Integer       ); static;
         class procedure fSetSizeindex    (Value :  Integer       ); static;
 
+        class function GetDefaultCoverFilename: string;
+        class function GetDefaultWebradioCoverFilename: string;
 
         // Get the front cover from a list of names of found imagefiles
         function GetFrontCoverIndex(CoverList: TStrings): integer;
@@ -176,10 +180,14 @@ type
         class function GetCover_Fast(aCoverID: String; aCoverbmp: TPicture): boolean; overload;
         function GetCover_Complete(aAudioFile: TAudioFile; aCoverbmp: TPicture): boolean;
 
+        class procedure LoadCoverFromFilename(dest: TPicture; source: string; Flags: Integer);
+
         // Get the Default-Cover
         // i.e. one of the ugly Nemp-Covers like "no cover", "webradio"
         //      OR the customized cover file from the Medialibrary-settings.
-        class procedure GetDefaultCover(aType: TEDefaultCoverType; aCoverPic: TPicture; Flags: Integer);
+        class procedure GetDefaultCover(dest: TPicture; Flags: Integer);
+        class procedure GetDefaultCoverWebradio(dest: TPicture; Flags: Integer);
+
 
         // GetCoverBitmapFromID:
         // Get the Bitmap for a specified Cover-ID
@@ -322,7 +330,6 @@ begin
     Bitmap.Canvas.Draw(0, 0, Picture.Graphic);
     Bitmap.PixelFormat := pf24bit;
 end;
-
 
 
 procedure FitPictureIn(Bounds: TPicture; Source: TGraphic);
@@ -862,25 +869,10 @@ begin
 end;
 
 function TCoverArtSearcher.GetCoverFromList(aList: TStringList; aCoverbmp: TPicture): Boolean;
-var FrontCover:integer;
-    aGraphic: TPicture;
 begin
-      result := False;
-      if aList.Count = 0 then
-          Exit;
-      FrontCover := GetFrontCoverIndex(aList);
-      aGraphic := TPicture.Create;
-      try
-          aGraphic.LoadFromFile(aList[FrontCover]);
-          if (aCoverbmp.Width > 0) and (aCoverBmp.Height > 0) then
-              FitPictureIn(aCoverbmp, aGraphic.Graphic)
-          else
-              //AssignBitmap(aCoverBmp, aGraphic);
-              aCoverbmp.Assign(aGraphic);
-          result := True;
-      finally
-          aGraphic.Free;
-      end;
+  result := aList.Count > 0;
+  if result then
+    LoadCoverFromFilename(aCoverbmp, aList[GetFrontCoverIndex(aList)], 0);
 end;
 
 
@@ -1027,126 +1019,83 @@ begin
         result := GetCover_Fast(aAudioFile, aCoverbmp)
     else
     begin
-        if aAudioFile.GetCoverFromMetaData(aCoverbmp.Bitmap, true) then
-        begin
-            result := True;
-        end
-        else
-        begin
-            coverliste := TStringList.Create;
+        result := aAudioFile.GetCoverFromMetaData(aCoverbmp.Bitmap, true);
+        if not result then begin
+          coverliste := TStringList.Create;
+          try
             GetCandidateFilelist(aAudioFile,coverliste);
             try
-                if Not GetCoverFromList(CoverListe, aCoverbmp) then
-                begin
-                    GetDefaultCover(dcFile, aCoverbmp, 0);
-                    result := False;
-                end else
-                    result := True;
+              result := GetCoverFromList(CoverListe, aCoverbmp);
+              if not result then
+                GetDefaultCover(aCoverbmp, 0);
             except
-                GetDefaultCover(dcFile, aCoverbmp, 0);
-                result := false;
+              GetDefaultCover(aCoverbmp, 0);
+              result := false;
             end;
+          finally
             coverliste.free;
+          end;
         end;
-
     end;
 end;
 
 class function TCoverArtSearcher.GetCover_Fast(aAudioFile: TAudioFile;
   aCoverbmp: TPicture): boolean;
-var aGraphic: TPicture;
-    baseName, completeName: String;
+var
+  baseName, completeName: String;
 begin
-  result := false;
+  result := true;
+  // result = true: there was no unintended Fallback to the Default Cover
   try
       case aAudioFile.AudioType of
           at_Stream: begin
-              TCoverArtSearcher.GetDefaultCover(dcWebRadio, aCoverbmp, 0);
-              result := True;
+              TCoverArtSearcher.GetDefaultCoverWebradio(aCoverbmp, 0);
           end;
-          at_File: begin
-              if (aAudioFile.CoverID <> '') And FileExists(TCoverArtSearcher.Savepath + aAudioFile.CoverID + '.jpg') then
-              begin
-                  aGraphic := TPicture.Create;
-                  try
-                      aGraphic.LoadFromFile(TCoverArtSearcher.Savepath + aAudioFile.CoverID + '.jpg');
 
-                      if (aCoverbmp.Width > 0) and (aCoverBmp.Height > 0) then
-                          FitPictureIn(aCoverbmp, aGraphic.Graphic)
-                      else
-                          //AssignBitmap(aCoverBmp, aGraphic);
-                          aCoverbmp.Assign(aGraphic);
-                      result := True;
-                  finally
-                      aGraphic.Free;
-                  end;
-              end else
-              begin
-                  TCoverArtSearcher.GetDefaultCover(dcFile, aCoverbmp, 0);
-                  result := False;
+          at_File: begin
+              completeName := TCoverArtSearcher.Savepath + aAudioFile.CoverID + '.jpg';
+              if not FileExists(completeName) then begin
+                completeName := GetDefaultCoverFilename;
+                result := false;
               end;
+              LoadCoverFromFilename(aCoverbmp, completeName, 0)
           end;
+
           at_CDDA: begin
               // get a Covername from cddb-id
               baseName := CoverFilenameFromCDDA(aAudioFile.Pfad);
-              completeName := '';
-              if FileExists(TCoverArtSearcher.Savepath + baseName + '.jpg') then
-                  completeName := TCoverArtSearcher.Savepath + baseName + '.jpg'
-              else if FileExists(TCoverArtSearcher.Savepath + baseName + '.png') then
-                  completeName := TCoverArtSearcher.Savepath + baseName + '.png';
-
-              if completeName <> '' then
-              begin
-                  aGraphic := TPicture.Create;
-                  try
-                      aGraphic.LoadFromFile(completeName);
-                      if (aCoverbmp.Width > 0) and (aCoverBmp.Height > 0) then
-                          FitPictureIn(aCoverbmp, aGraphic.Graphic)
-                      else
-                          aCoverBmp.Assign(aGraphic);
-                      result := True;
-                  finally
-                      aGraphic.Free;
-                  end;
-              end else
-              begin
-                  TCoverArtSearcher.GetDefaultCover(dcCDDA, aCoverbmp, 0);
-                  result := false;
+              completeName := TCoverArtSearcher.Savepath + baseName + '.jpg';
+              if not FileExists(completeName) then
+                completeName := TCoverArtSearcher.Savepath + baseName + '.png';
+              if not FileExists(completeName) then begin
+                completeName := GetDefaultCoverFilename;
+                result := false;
               end;
+              LoadCoverFromFilename(aCoverbmp, completeName, 0)
           end;
       end;
   except
-      TCoverArtSearcher.GetDefaultCover(dcFile, aCoverbmp, 0);
+      TCoverArtSearcher.GetDefaultCover(aCoverbmp, 0);
       result := false;
   end;
 end;
 
 class function TCoverArtSearcher.GetCover_Fast(aCoverID: String; aCoverbmp: TPicture): boolean;
-var aGraphic: TPicture;
+var
+  filename: string;
 begin
   try
-    if (aCoverID <> '') And FileExists(TCoverArtSearcher.Savepath + aCoverID + '.jpg') then
-    begin
-        aGraphic := TPicture.Create;
-        try
-            aGraphic.LoadFromFile(TCoverArtSearcher.Savepath + aCoverID + '.jpg');
-
-            if (aCoverbmp.Width > 0) and (aCoverBmp.Height > 0) then
-                FitPictureIn(aCoverbmp, aGraphic.Graphic)
-            else
-                //AssignBitmap(aCoverBmp, aGraphic);
-                aCoverbmp.Assign(aGraphic);
-            result := True;
-        finally
-            aGraphic.Free;
-        end;
-    end
-    else begin
-      if aCoverID = cWebGenericWebRadioID then begin
-        GetDefaultCover(dcWebRadio, aCoverbmp, 0);
+    if aCoverID = cWebGenericWebRadioID then begin
+        GetDefaultCoverWebradio(aCoverbmp, 0);
         result := True;
-      end else
-        result := false;
+    end else begin
+        // no fallback to the default cover here.
+        // this function is only used for the CoverViewCache,
+        // which stores only ONE copy of the default cover.
+        filename := TCoverArtSearcher.Savepath + aCoverID + '.jpg';
+        result := FileExists(filename);
+        if result then
+          LoadCoverFromFilename(aCoverbmp, filename, 0);
     end;
   except
     result := false;
@@ -1163,100 +1112,81 @@ begin
 end;
 
 function TCoverArtSearcher.GetCoverBitmapFromID(aCoverID: String; aCoverBmp: TPicture): Boolean;
-var aJpg: TJpegImage;
+var
+  filename: string;
 begin
-    result := true;
-    if (aCoverID = 'all') or (aCoverID = 'searchresult') then
-    begin
-        // PaintPersonalCover
-        PaintMainCover(aCoverBmp);
-    end else
-    begin
-        if aCoverID = '' then
-        begin
-            GetDefaultCover(dcFile, aCoverBmp, cmNoStretch);
-            result := False;
-        end else
-        begin
-            if FileExists(SavePath + aCoverID + '.jpg') then
-            begin
-                aJpg := TJpegImage.Create;
-                try
-                    try
-                        aJpg.LoadFromFile(SavePath  + aCoverID + '.jpg');
-                        aCoverBmp.Assign(aJpg);
-                    except
-                        GetDefaultCover(dcError, aCoverBmp,  cmNoStretch);
-                        result := False;
-                    end;
-                finally
-                  aJpg.Free;
-                end;
-            end else
-            begin
-                TCoverArtSearcher.GetDefaultCover(dcError, aCoverBmp, cmNoStretch);
-                result := False;
-            end;
-        end;
+  result := true;
+  if (aCoverID = 'all') or (aCoverID = 'searchresult') then
+    PaintMainCover(aCoverBmp)
+  else begin
+    filename := TCoverArtSearcher.Savepath + aCoverID + '.jpg';
+    if not FileExists(filename) then begin
+      filename := GetDefaultCoverFilename;
+      result := false;
     end;
+    LoadCoverFromFilename(aCoverbmp, filename, cmNoStretch);
+  end;
 end;
 
-
-class procedure TCoverArtSearcher.GetDefaultCover(aType: TEDefaultCoverType; aCoverPic: TPicture; Flags: Integer);
-var filename: UnicodeString;
-    WPic: TWICImage;
-    Stretch: Boolean;
-
+class function TCoverArtSearcher.GetDefaultCoverFilename: string;
 begin
-    // Flags auswerten
-    Stretch := (Flags and cmNoStretch) = 0;
+  result := SavePath + '_default_cover.jpg';
+  if not FileExists(result) then result := SavePath + '_default_cover.png';
+  if not FileExists(result) then result := ExtractFilePath(ParamStr(0)) + 'Images\default_cover.png';
+  if not FileExists(result) then result := ExtractFilePath(ParamStr(0)) + 'Images\default_cover.jpg';
+end;
 
-    filename := SavePath + '_default_cover.jpg';
-    if aType = dcWebRadio  then
-    begin
-        filename := SavePath + '_default_cover_webradio.jpg';
-        if not FileExists(filename) then
-            filename := SavePath + '_default_cover_webradio.png';
-        if not FileExists(filename) then
-            filename := ExtractFilePath(ParamStr(0)) + 'Images\default_cover_webradio.png';
-        if not FileExists(filename)  then
-            filename := ExtractFilePath(ParamStr(0)) + 'Images\default_cover_webradio.jpg';
-    end; //else
-    if not FileExists(filename) then
-    begin
-        filename := SavePath + '_default_cover.jpg';
-        if not FileExists(filename) then
-            filename := SavePath + '_default_cover.png';
-        if not FileExists(filename) then
-            filename := ExtractFilePath(ParamStr(0)) + 'Images\default_cover.png';
-        if not FileExists(filename)  then
-            filename := ExtractFilePath(ParamStr(0)) + 'Images\default_cover.jpg';
-    end;
+class function TCoverArtSearcher.GetDefaultWebradioCoverFilename: string;
+begin
+  result := SavePath + '_default_cover_webradio.jpg';
+  if not FileExists(result) then result := SavePath + '_default_cover_webradio.png';
+  if not FileExists(result) then result := ExtractFilePath(ParamStr(0)) + 'Images\default_cover_webradio.png';
+  if not FileExists(result) then result := ExtractFilePath(ParamStr(0)) + 'Images\default_cover_webradio.jpg';
+  if not FileExists(result) then result := GetDefaultCoverFilename;
+end;
 
-    if FileExists(filename) then
-    begin
-        WPic := TWICImage.Create;
-        try
-            WPic.LoadFromFile(filename);
-            if Stretch and (aCoverPic.Width > 0) and (aCoverPic.Height > 0) then
-            begin
-                FitWICImageIn(WPic, aCoverPic.Width, aCoverPic.Height);
-                aCoverPic.Bitmap.Assign(WPic);
-            end
-            else
-                aCoverPic.Bitmap.Assign(WPic);
-        finally
-            WPic.Free
-        end;
-    end else
-    begin
-        // otherwise: just a blank image with some text.
-        aCoverPic.Bitmap := TBitmap.Create;
-        aCoverPic.Bitmap.Height := CoverSize;
-        aCoverPic.Bitmap.Width := CoverSize;
-        aCoverPic.Bitmap.Canvas.Font.Size := CoverSize Div 20;
-        aCoverPic.Bitmap.Canvas.TextOut(CoverSize Div 20, (CoverSize Div 2) - (CoverSize Div 40), 'Cover not available.');
+class procedure TCoverArtSearcher.LoadCoverFromFilename(dest: TPicture; source: string; Flags: Integer);
+var
+  WPic: TWICImage;
+  Stretch: Boolean;
+begin
+  Stretch := (Flags and cmNoStretch) = 0;
+  if FileExists(source) then
+  begin
+    WPic := TWICImage.Create;
+    try
+      WPic.LoadFromFile(source);
+      dest.Bitmap.PixelFormat := pf32Bit;
+      dest.Bitmap.AlphaFormat := afPremultiplied;
+      if Stretch and (dest.Width > 0) and (dest.Height > 0) then
+      begin
+        FitWICImageIn(WPic, dest.Width, dest.Height);
+        dest.Bitmap.Assign(WPic);
+      end
+      else
+        dest.Bitmap.Assign(WPic);
+      dest.Bitmap.AlphaFormat := afPremultiplied;
+    finally
+      WPic.Free
     end;
+  end else begin
+    // otherwise: just a blank image with some text.
+    dest.Bitmap := TBitmap.Create;
+    dest.Bitmap.Height := CoverSize;
+    dest.Bitmap.Width := CoverSize;
+    dest.Bitmap.Canvas.Font.Size := CoverSize Div 20;
+    dest.Bitmap.Canvas.TextOut(CoverSize Div 20, (CoverSize Div 2) - (CoverSize Div 40), 'Cover not available.');
+  end;
+end;
+
+class procedure TCoverArtSearcher.GetDefaultCover(dest: TPicture; Flags: Integer);
+begin
+  LoadCoverFromFilename(dest, GetDefaultCoverFilename, Flags);
+end;
+
+class procedure TCoverArtSearcher.GetDefaultCoverWebradio(dest: TPicture; Flags: Integer);
+begin
+  LoadCoverFromFilename(dest, GetDefaultWebradioCoverFilename, Flags);
 end;
 
 procedure TCoverArtSearcher.PrepareMainCover(aCategory: TLibraryCategory);
@@ -1476,7 +1406,7 @@ begin
     if RandomCoverList.Count = 0 then
     begin
         // No Cover in the library. Just get the Default-Cover
-        GetDefaultCover(dcFile, aCoverBmp, cmNoStretch);
+        GetDefaultCover(aCoverBmp, cmNoStretch);
     end else
     begin
         TileSize := CoverSize Div 4;
@@ -1533,7 +1463,7 @@ begin
 
                       // if we still get no proper cover art: Get the default one
                       if not success then
-                          GetDefaultCover(dcError, aGraphic,  cmNoStretch);
+                          GetDefaultCover(aGraphic,  cmNoStretch);
                       // assign the graphic to the little bitmap
                       AssignBitmap(smallbmp, aGraphic);
                 finally
